@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="uWarden.Security.Web/uWarden.Security.Web.csproj" />
+  <Project Path="uWarden.Security/uWarden.Security.csproj" />
+</Solution>

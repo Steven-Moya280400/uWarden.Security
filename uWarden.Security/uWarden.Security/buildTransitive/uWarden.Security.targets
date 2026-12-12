@@ -1,0 +1,21 @@
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <uWardenSecurityContentFilesPath>$(MSBuildThisFileDirectory)..\App_Plugins\uWarden.Security\**\*.*</uWardenSecurityContentFilesPath>
+  </PropertyGroup>
+
+  <Target Name="CopyuWardenSecurityAssets" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <uWardenSecurityContentFiles Include="$(uWardenSecurityContentFilesPath)" />
+    </ItemGroup>
+    <Message Text="Copying uWarden.Security files: $(uWardenSecurityContentFilesPath) - #@(uWardenSecurityContentFiles->Count()) files" Importance="high" />
+    <Copy SourceFiles="@(uWardenSecurityContentFiles)" DestinationFiles="@(uWardenSecurityContentFiles->'$(MSBuildProjectDirectory)\App_Plugins\uWarden.Security\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="ClearuWardenSecurityAssets" BeforeTargets="Clean">
+    <ItemGroup>
+      <uWardenSecurityDir Include="$(MSBuildProjectDirectory)\App_Plugins\uWarden.Security\" />
+    </ItemGroup>
+    <Message Text="Clear old uWarden.Security data" Importance="high" />
+    <RemoveDir Directories="@(uWardenSecurityDir)" />
+  </Target>
+</Project>
