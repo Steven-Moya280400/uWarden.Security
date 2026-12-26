@@ -23,6 +23,8 @@ Everything is in a new **Security** section of the backoffice, available in Engl
 - Umbraco 14
 - .NET 8
 
+The major version of the package matches the major version of Umbraco: 14.x is for Umbraco 14.
+
 Node.js is **not** needed to use the package, only to build it from source.
 
 ## Installation
@@ -30,8 +32,10 @@ Node.js is **not** needed to use the package, only to build it from source.
 1. Add the package to your Umbraco project:
 
    ```shell
-   dotnet add package uWarden.Security
+   dotnet add package uWarden.Security --prerelease
    ```
+
+   `--prerelease` is needed while the package is in beta.
 
 2. Start the site. The package registers itself and creates its database tables, so there is nothing to add to `Program.cs`.
 
