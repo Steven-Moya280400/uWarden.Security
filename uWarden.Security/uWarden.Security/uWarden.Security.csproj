@@ -37,17 +37,6 @@
 		<ClientInput Include="Client/src/**;Client/public/**;Client/package.json;Client/package-lock.json;Client/tsconfig.json;Client/vite.config.ts" />
 	</ItemGroup>
 
-	<ItemGroup>
-		<None Include="Client\src\index.ts" />
-		<None Include="Client\src\localization\en.ts" />
-		<None Include="Client\src\localization\es.ts" />
-		<None Include="Client\src\localization\manifests.ts" />
-		<None Include="Client\src\route-rules\manifests.ts" />
-		<None Include="Client\src\route-rules\route-rule-modal.element.ts" />
-		<None Include="Client\src\route-rules\route-rule-modal.token.ts" />
-		<None Include="Client\src\route-rules\route-rule.api.ts" />
-	</ItemGroup>
-
 	<Target Name="RestoreClient" Inputs="Client/package-lock.json" Outputs="Client/node_modules/.package-lock.json">
 		<Exec Command="node --version" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
 			<Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
