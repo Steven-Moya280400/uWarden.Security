@@ -121,6 +121,6 @@ namespace uWarden.Security.Settings
                 .ToList();
 
         private static string SingleLine(string? value)
-            => string.Join(' ', (value ?? string.Empty).Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+            => string.Join(' ', (value ?? string.Empty).Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 }
