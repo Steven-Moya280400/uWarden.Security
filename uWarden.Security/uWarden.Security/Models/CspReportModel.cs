@@ -1,9 +1,4 @@
 ﻿using NPoco;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
 using uWarden.Security.Models.Entities;
 
@@ -16,25 +11,21 @@ namespace uWarden.Security.Models
     {
         public const string TABLENAME = "uWardenSecurityCspReport";
 
-        [PrimaryKeyColumn(Name = $"PK_{TABLENAME}", AutoIncrement = false)]
-        public new Guid Id
-        {
-            get => base.Id;
-            set => base.Id = value;
-        }
-
         [Column("Fingerprint")]
         [SpecialDbType(SpecialDbTypes.NCHAR)]
         [Length(64)]
-        public string Fingerprint { get; set; }
+        [Index(IndexTypes.UniqueNonClustered, Name = $"IX_{TABLENAME}_Fingerprint")]
+        public string Fingerprint { get; set; } = string.Empty;
 
         [Column("Directive")]
         public string Directive { get; set; } = string.Empty;
 
         [Column("BlockedUri")]
+        [Length(2000)]
         public string BlockedUri { get; set; } = string.Empty;
 
         [Column("DocumentUri")]
+        [Length(2000)]
         public string DocumentUri { get; set; } = string.Empty;
 
         [Column("Count")]

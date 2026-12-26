@@ -1,9 +1,4 @@
 ﻿using NPoco;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
 using uWarden.Security.Models.Entities;
 
@@ -12,25 +7,24 @@ namespace uWarden.Security.Models
     [TableName(TABLENAME)]
     [PrimaryKey("Id", AutoIncrement = false)]
     [ExplicitColumns]
-    public class CorsPolicyModel : SecurityUpdatedEntity
+    public class CorsPolicyModel : SecurityUpdatedEntity, IVersionedEntity
     {
         public const string TABLENAME = "uWardenSecurityCorsPolicy";
 
-        [PrimaryKeyColumn(Name = $"PK_{TABLENAME}", AutoIncrement = false)]
-        public new Guid Id
-        {
-            get => base.Id;
-            set => base.Id = value;
-        }
-
         [Column("Name")]
-        public string? Name { get; set; }
+        public string Name { get; set; } = string.Empty;
 
         [Column("IsDefault")]
         public bool IsDefault { get; set; }
 
+        [Column("PathPattern")]
+        [Length(500)]
+        [NullSetting(NullSetting = NullSettings.Null)]
+        public string? PathPattern { get; set; }
+
         [Column("Origins")]
-        public string? Origins { get; set; }
+        [SpecialDbType(SpecialDbTypes.NVARCHARMAX)]
+        public string Origins { get; set; } = string.Empty;
 
         [Column("Methods")]
         [SpecialDbType(SpecialDbTypes.NVARCHARMAX)]
@@ -42,10 +36,16 @@ namespace uWarden.Security.Models
         [NullSetting(NullSetting = NullSettings.Null)]
         public string? Headers { get; set; }
 
+        [Column("ExposedHeaders")]
+        [SpecialDbType(SpecialDbTypes.NVARCHARMAX)]
+        [NullSetting(NullSetting = NullSettings.Null)]
+        public string? ExposedHeaders { get; set; }
+
         [Column("AllowCredentials")]
-        public bool? AllowCredentials { get; set; }
+        public bool AllowCredentials { get; set; }
 
         [Column("MaxAgeSeconds")]
+        [NullSetting(NullSetting = NullSettings.Null)]
         public int? MaxAgeSeconds { get; set; }
 
         [Column("Enabled")]

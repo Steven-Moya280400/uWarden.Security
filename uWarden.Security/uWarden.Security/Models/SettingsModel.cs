@@ -7,20 +7,14 @@ namespace uWarden.Security.Models
     [TableName(TABLENAME)]
     [PrimaryKey("Id", AutoIncrement = false)]
     [ExplicitColumns]
-    public class SettingsModel : SecurityUpdatedEntity
+    public class SettingsModel : SecurityUpdatedEntity, IVersionedEntity
     {
         public const string TABLENAME = "uWardenSecuritySettings";
 
-        [PrimaryKeyColumn(Name = $"PK_{TABLENAME}", AutoIncrement = false)]
-        public new Guid Id
-        {
-            get => base.Id;
-            set => base.Id = value;
-        }
-
         [Column("ModuleAlias")]
         [Length(100)]
-        public string? ModuleAlias { get; set; }
+        [Index(IndexTypes.UniqueNonClustered, Name = $"IX_{TABLENAME}_ModuleAlias")]
+        public string ModuleAlias { get; set; } = string.Empty;
 
         [Column("Json")]
         [SpecialDbType(SpecialDbTypes.NVARCHARMAX)]

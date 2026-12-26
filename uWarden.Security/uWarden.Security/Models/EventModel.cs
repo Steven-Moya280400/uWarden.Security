@@ -1,9 +1,4 @@
 ﻿using NPoco;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
 using uWarden.Security.Models.Entities;
 
@@ -15,13 +10,6 @@ namespace uWarden.Security.Models
     public class EventModel : SecurityEntity
     {
         public const string TABLENAME = "uWardenSecurityEvent";
-
-        [PrimaryKeyColumn(Name = $"PK_{TABLENAME}", AutoIncrement = false)]
-        public new Guid Id
-        {
-            get => base.Id;
-            set => base.Id = value;
-        }
 
         [Column("TimestampUtc")]
         public DateTime TimestampUtc { get; set; }
@@ -37,6 +25,7 @@ namespace uWarden.Security.Models
         public string Method { get; set; } = string.Empty;
 
         [Column("Path")]
+        [Length(2000)]
         public string Path { get; set; } = string.Empty;
 
         [Column("IpTruncated")]

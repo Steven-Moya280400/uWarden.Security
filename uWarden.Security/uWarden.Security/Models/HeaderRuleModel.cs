@@ -1,27 +1,22 @@
 ﻿using NPoco;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
 using uWarden.Security.Models.Entities;
 
 namespace uWarden.Security.Models
 {
+    public static class HeaderRuleModes
+    {
+        public const string Set = "Set";
+        public const string Append = "Append";
+        public const string Remove = "Remove";
+    }
+
     [TableName(TABLENAME)]
     [PrimaryKey("Id", AutoIncrement = false)]
     [ExplicitColumns]
-    internal class HeaderRuleModel : SecurityUpdatedEntity
+    public class HeaderRuleModel : SecurityUpdatedEntity, IVersionedEntity, ISortedEntity
     {
         public const string TABLENAME = "uWardenSecurityHeaderRule";
-
-        [PrimaryKeyColumn(Name = $"PK_{TABLENAME}", AutoIncrement = false)]
-        public new Guid Id
-        {
-            get => base.Id;
-            set => base.Id = value;
-        }
 
         [Column("SortOrder")]
         public int SortOrder { get; set; }
@@ -30,12 +25,15 @@ namespace uWarden.Security.Models
         public string HeaderName { get; set; } = string.Empty;
 
         [Column("Value")]
+        [SpecialDbType(SpecialDbTypes.NVARCHARMAX)]
         public string Value { get; set; } = string.Empty;
 
         [Column("Mode")]
-        public string Mode { get; set; } = string.Empty;
+        [Length(20)]
+        public string Mode { get; set; } = HeaderRuleModes.Set;
 
         [Column("PathPattern")]
+        [Length(500)]
         public string PathPattern { get; set; } = string.Empty;
 
         [Column("ContentTypePattern")]

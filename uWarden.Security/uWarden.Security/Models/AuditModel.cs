@@ -1,14 +1,16 @@
 ﻿using NPoco;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
 using uWarden.Security.Models.Entities;
 
 namespace uWarden.Security.Models
 {
+    public static class AuditActions
+    {
+        public const string Create = "Create";
+        public const string Update = "Update";
+        public const string Delete = "Delete";
+    }
+
     [TableName(TABLENAME)]
     [PrimaryKey("Id", AutoIncrement = false)]
     [ExplicitColumns]
@@ -16,16 +18,9 @@ namespace uWarden.Security.Models
     {
         public const string TABLENAME = "uWardenSecurityAudit";
 
-        [PrimaryKeyColumn(Name = $"PK_{TABLENAME}", AutoIncrement = false)]
-        public new Guid Id
-        {
-            get => base.Id;
-            set => base.Id = value;
-        }
-
         [Column("ModuleAlias")]
         [Length(100)]
-        public string? ModuleAlias { get; set; }
+        public string ModuleAlias { get; set; } = string.Empty;
 
         [Column("EntityId")]
         [NullSetting(NullSetting = NullSettings.Null)]
@@ -33,7 +28,7 @@ namespace uWarden.Security.Models
 
         [Column("Action")]
         [Length(20)]
-        public string? Action { get; set; }
+        public string Action { get; set; } = string.Empty;
 
         [Column("ChangedUtc")]
         public DateTime ChangedUtc { get; set; }
@@ -43,10 +38,12 @@ namespace uWarden.Security.Models
 
         [Column("OldJson")]
         [SpecialDbType(SpecialDbTypes.NVARCHARMAX)]
+        [NullSetting(NullSetting = NullSettings.Null)]
         public string? OldJson { get; set; }
 
         [Column("NewJson")]
         [SpecialDbType(SpecialDbTypes.NVARCHARMAX)]
+        [NullSetting(NullSetting = NullSettings.Null)]
         public string? NewJson { get; set; }
     }
 }

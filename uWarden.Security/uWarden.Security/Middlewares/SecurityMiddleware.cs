@@ -1,24 +1,36 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using Microsoft.AspNetCore.Cors.Infrastructure;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using System.Net;
+using uWarden.Security.Caching;
+using uWarden.Security.Configuration;
+using uWarden.Security.Cookies;
+using uWarden.Security.Routing;
 
 namespace uWarden.Security.Middlewares
 {
-    public class SecurityMiddleware
+    internal sealed class SecurityMiddleware
     {
         private readonly RequestDelegate _next;
-        private readonly IOptionsMonitor<SecurityMiddlewareOptions> _options;
+        private readonly SecurityConfigurationProvider _configuration;
 
-        public SecurityMiddleware(RequestDelegate next, IOptionsMonitor<SecurityMiddlewareOptions> options)
+        private readonly CorsService _corsService;
+
+        public SecurityMiddleware(
+            RequestDelegate next,
+            SecurityConfigurationProvider configuration,
+            ILoggerFactory loggerFactory)
         {
             _next = next;
-            _options = options;
+            _configuration = configuration;
+            _corsService = new CorsService(Options.Create(new CorsOptions()), loggerFactory);
         }
 
         public async Task InvokeAsync(HttpContext context)
         {
-            var options = _options.CurrentValue;
+            var snapshot = await _configuration.GetAsync();
+            var options = snapshot.Options;
 
             if (!options.Enabled)
             {
@@ -26,14 +38,15 @@ namespace uWarden.Security.Middlewares
                 return;
             }
 
-            // Register response headers before processing the request.
+            var path = RequestPath.Normalize(context.Request.Path.Value);
+            var requestPath = new PathString(path);
+
             context.Response.OnStarting(() =>
             {
-                ApplyResponseHeaders(context, options);
+                ApplyResponseHeaders(context, snapshot, path);
                 return Task.CompletedTask;
             });
 
-            // HTTPS enforcement.
             if (options.EnforceHttps && !context.Request.IsHttps)
             {
                 var httpsUrl =
@@ -49,48 +62,17 @@ namespace uWarden.Security.Middlewares
                 return;
             }
 
-            // IP restrictions.
-            if (options.IpRestrictionsEnabled)
+            if (options.IpRestrictionsEnabled &&
+                !snapshot.IsIpAllowed(context.Connection.RemoteIpAddress))
             {
-                var remoteIp = context.Connection.RemoteIpAddress;
-
-                if (remoteIp is null)
-                {
-                    context.Response.StatusCode =
-                        StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                var ip = NormalizeIp(remoteIp);
-
-                var isBlocked = options.BlockedIps.Any(
-                    rule => MatchesIp(ip, rule));
-
-                if (isBlocked)
-                {
-                    context.Response.StatusCode =
-                        StatusCodes.Status403Forbidden;
-                    return;
-                }
-
-                if (options.AllowedIps.Count > 0)
-                {
-                    var isAllowed = options.AllowedIps.Any(
-                        rule => MatchesIp(ip, rule));
-
-                    if (!isAllowed)
-                    {
-                        context.Response.StatusCode =
-                            StatusCodes.Status403Forbidden;
-                        return;
-                    }
-                }
+                context.Response.StatusCode =
+                    StatusCodes.Status403Forbidden;
+                return;
             }
 
-            // Blocked paths.
-            if (options.BlockedPaths.Any(path =>
-                    context.Request.Path.StartsWithSegments(
-                        path,
+            if (snapshot.BlockedPaths.Any(blocked =>
+                    requestPath.StartsWithSegments(
+                        blocked,
                         StringComparison.OrdinalIgnoreCase)))
             {
                 context.Response.StatusCode =
@@ -98,9 +80,27 @@ namespace uWarden.Security.Middlewares
                 return;
             }
 
-            // HTTP Method restrictions.
+            if ((snapshot.BlockedPaths.Count > 0 || snapshot.RouteRules.HasBlocks) && RequestPath.HasShortName(path))
+            {
+                context.Response.StatusCode =
+                    StatusCodes.Status404NotFound;
+                return;
+            }
+
+            if (ApplyCors(context, snapshot, path))
+                return;
+
+            if (snapshot.RouteRules.Match(context.Request.Method, requestPath) is { } match &&
+                ApplyRouteRule(context, match))
+            {
+                return;
+            }
+
+            var isBackOffice = BackOfficePaths.Contains(requestPath);
+
             if (options.MethodRestrictionsEnabled &&
-                !options.AllowedMethods.Contains(
+                !isBackOffice &&
+                !snapshot.AllowedMethods.Contains(
                     context.Request.Method,
                     StringComparer.OrdinalIgnoreCase))
             {
@@ -108,20 +108,21 @@ namespace uWarden.Security.Middlewares
                     StatusCodes.Status405MethodNotAllowed;
 
                 context.Response.Headers.Allow =
-                    string.Join(", ", options.AllowedMethods);
+                    string.Join(", ", snapshot.AllowedMethods);
 
                 return;
             }
 
-            // Query string filtering.
-            if (options.QueryFilteringEnabled)
+            if (options.QueryFilteringEnabled && !isBackOffice)
             {
                 var query = context.Request.QueryString.Value ?? "";
 
+                var decodedQuery = Uri.UnescapeDataString(query.Replace('+', ' '));
+
                 var isBlocked = options.BlockedQueryPatterns.Any(
-                    pattern => query.Contains(
-                        pattern,
-                        StringComparison.OrdinalIgnoreCase));
+                    pattern => !string.IsNullOrEmpty(pattern) &&
+                        (query.Contains(pattern, StringComparison.OrdinalIgnoreCase) ||
+                        decodedQuery.Contains(pattern, StringComparison.OrdinalIgnoreCase)));
 
                 if (isBlocked)
                 {
@@ -131,7 +132,6 @@ namespace uWarden.Security.Middlewares
                 }
             }
 
-            // Request body size.
             if (options.MaxRequestBodySizeBytes.HasValue)
             {
                 var maxSize = options.MaxRequestBodySizeBytes.Value;
@@ -156,130 +156,101 @@ namespace uWarden.Security.Middlewares
             await _next(context);
         }
 
+        private bool ApplyCors(HttpContext context, SecuritySnapshot snapshot, string path)
+        {
+            var request = context.Request;
+
+            if (snapshot.CorsRules.Count == 0 ||
+                BackOfficePaths.Contains(path) ||
+                snapshot.CorsRules.FirstOrDefault(x => x.AppliesTo(path)) is not { } rule)
+                return false;
+
+            if (!rule.Policy.AllowAnyOrigin)
+            {
+                context.Response.OnStarting(() =>
+                {
+                    var vary = context.Response.Headers.GetCommaSeparatedValues("Vary");
+
+                    if (!vary.Contains(CorsConstants.Origin, StringComparer.OrdinalIgnoreCase) && !vary.Contains("*"))
+                        context.Response.Headers.Append("Vary", CorsConstants.Origin);
+
+                    return Task.CompletedTask;
+                });
+            }
+
+            if (!request.Headers.ContainsKey(CorsConstants.Origin))
+                return false;
+
+            var result = _corsService.EvaluatePolicy(context, rule.Policy);
+
+            if (result.IsPreflightRequest)
+            {
+                _corsService.ApplyResult(result, context.Response);
+                context.Response.StatusCode = StatusCodes.Status204NoContent;
+                return true;
+            }
+
+            context.Response.OnStarting(() =>
+            {
+                _corsService.ApplyResult(result, context.Response);
+                return Task.CompletedTask;
+            });
+
+            return false;
+        }
+
+        private static bool ApplyRouteRule(HttpContext context, RouteRuleMatch match)
+        {
+            var request = context.Request;
+
+            if (match.Rule.Target is { } target)
+            {
+                var location = target.Build(match.Captures, request.PathBase, request.QueryString);
+
+                var current = request.PathBase.ToUriComponent() + request.Path.ToUriComponent() + request.QueryString.ToUriComponent();
+
+                if (location == current ||
+                    location == $"{request.Scheme}://{request.Host.ToUriComponent()}{current}")
+                    return false;
+
+                context.Response.Headers.Location = location;
+            }
+
+            context.Response.StatusCode = match.Rule.StatusCode;
+            return true;
+        }
+
         private static void ApplyResponseHeaders(
             HttpContext context,
-            SecurityMiddlewareOptions options)
+            SecuritySnapshot snapshot,
+            string path)
         {
             var headers = context.Response.Headers;
 
-            // Remove unwanted headers.
-            foreach (var header in options.RemoveHeaders)
-            {
-                headers.Remove(header);
-            }
+            if (snapshot.CookieRules.Count > 0 && headers.SetCookie.Count > 0 && !BackOfficePaths.Contains(path))
+                headers.SetCookie = CookieRule.Apply(snapshot.CookieRules, headers.SetCookie);
 
-            // X-Content-Type-Options.
-            if (options.XContentTypeOptionsEnabled)
-            {
-                headers["X-Content-Type-Options"] = "nosniff";
-            }
+            if (snapshot.CacheRules.Count > 0 && CacheRule.CanApplyTo(context, path))
+                snapshot.CacheRules.FirstOrDefault(x => x.AppliesTo(context, path))?.Apply(context);
 
-            // X-Frame-Options.
-            if (options.XFrameOptionsEnabled)
+            foreach (var header in snapshot.Headers)
             {
-                headers["X-Frame-Options"] = options.XFrameOptions;
-            }
+                if (!header.AppliesTo(context, path))
+                    continue;
 
-            // Referrer Policy.
-            if (options.ReferrerPolicyEnabled)
-            {
-                headers["Referrer-Policy"] = options.ReferrerPolicy;
-            }
-
-            // Permissions Policy.
-            if (options.PermissionsPolicyEnabled)
-            {
-                headers["Permissions-Policy"] =
-                    options.PermissionsPolicy;
-            }
-
-            // HSTS should only be emitted over HTTPS.
-            if (options.HstsEnabled && context.Request.IsHttps)
-            {
-                var hsts = $"max-age={options.HstsMaxAge}";
-
-                if (options.IncludeSubDomains)
+                switch (header.Mode)
                 {
-                    hsts += "; includeSubDomains";
+                    case HeaderMode.Set:
+                        headers[header.Name] = header.Value;
+                        break;
+                    case HeaderMode.Append:
+                        headers.Append(header.Name, header.Value);
+                        break;
+                    case HeaderMode.Remove:
+                        headers.Remove(header.Name);
+                        break;
                 }
-
-                headers["Strict-Transport-Security"] = hsts;
             }
-
-            // Content Security Policy.
-            if (options.CspEnabled &&
-                !string.IsNullOrWhiteSpace(options.ContentSecurityPolicy))
-            {
-                var headerName = options.CspReportOnly
-                    ? "Content-Security-Policy-Report-Only"
-                    : "Content-Security-Policy";
-
-                headers[headerName] = options.ContentSecurityPolicy;
-            }
-
-            // Custom headers.
-            foreach (var header in options.CustomHeaders)
-            {
-                headers[header.Key] = header.Value;
-            }
-        }
-
-        private static IPAddress NormalizeIp(IPAddress ip)
-        {
-            return ip.IsIPv4MappedToIPv6
-                ? ip.MapToIPv4()
-                : ip;
-        }
-
-        private static bool MatchesIp(IPAddress address, string rule)
-        {
-            if (string.IsNullOrWhiteSpace(rule))
-                return false;
-
-            var parts = rule.Split('/', 2);
-
-            if (!IPAddress.TryParse(parts[0], out var network))
-                return false;
-
-            address = NormalizeIp(address);
-            network = NormalizeIp(network);
-
-            var addressBytes = address.GetAddressBytes();
-            var networkBytes = network.GetAddressBytes();
-
-            if (addressBytes.Length != networkBytes.Length)
-                return false;
-
-            if (parts.Length == 1)
-                return address.Equals(network);
-
-            if (!int.TryParse(parts[1], out var prefix))
-                return false;
-
-            var totalBits = addressBytes.Length * 8;
-
-            if (prefix < 0 || prefix > totalBits)
-                return false;
-
-            var fullBytes = prefix / 8;
-            var remainingBits = prefix % 8;
-
-            for (var i = 0; i < fullBytes; i++)
-            {
-                if (addressBytes[i] != networkBytes[i])
-                    return false;
-            }
-
-            if (remainingBits > 0)
-            {
-                var mask = (byte)(0xFF << (8 - remainingBits));
-
-                if ((addressBytes[fullBytes] & mask) !=
-                    (networkBytes[fullBytes] & mask))
-                    return false;
-            }
-
-            return true;
         }
     }
 }

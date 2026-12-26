@@ -1,26 +1,65 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <ContentTargetFolders>.</ContentTargetFolders>
-  </PropertyGroup>
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+	<PropertyGroup>
+		<TargetFramework>net8.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+		<DefaultItemExcludes>$(DefaultItemExcludes);Client/**</DefaultItemExcludes>
+	</PropertyGroup>
 
-  <PropertyGroup>
-    <PackageId>uWarden.Security</PackageId>
-    <Product>uWarden.Security</Product>
-    <Title>uWarden.Security</Title>
-    <Description>...</Description>
-    <PackageTags>umbraco plugin package</PackageTags>
-  </PropertyGroup>
+	<PropertyGroup>
+		<PackageId>uWarden.Security</PackageId>
+		<Product>uWarden.Security</Product>
+		<Title>uWarden.Security</Title>
+		<Description>...</Description>
+		<PackageTags>umbraco plugin package</PackageTags>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Umbraco.Cms.Web.Website" Version="14.0.0" />
-    <PackageReference Include="Umbraco.Cms.Web.Common" Version="14.0.0" />
-  </ItemGroup>
+	<ItemGroup>
+		<PackageReference Include="Umbraco.Cms.Web.Website" Version="[14.0.0,15.0.0)" />
+		<PackageReference Include="Umbraco.Cms.Web.Common" Version="[14.0.0,15.0.0)" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <Content Include="App_Plugins\uWarden.Security\**" ExcludeFromSingleFile="true" CopyToPublishDirectory="Always" />
-    <None Include="buildTransitive\**" Pack="true" PackagePath="buildTransitive" />
-  </ItemGroup>
+	<ItemGroup>
+		<InternalsVisibleTo Include="uWarden.Security.Tests" />
+	</ItemGroup>
+
+	<PropertyGroup>
+		<ClientOutput>wwwroot/App_Plugins/uWarden.Security/</ClientOutput>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ClientInput Include="Client/src/**;Client/public/**;Client/package.json;Client/package-lock.json;Client/tsconfig.json;Client/vite.config.ts" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<None Include="Client\src\index.ts" />
+		<None Include="Client\src\localization\en.ts" />
+		<None Include="Client\src\localization\es.ts" />
+		<None Include="Client\src\localization\manifests.ts" />
+		<None Include="Client\src\route-rules\manifests.ts" />
+		<None Include="Client\src\route-rules\route-rule-modal.element.ts" />
+		<None Include="Client\src\route-rules\route-rule-modal.token.ts" />
+		<None Include="Client\src\route-rules\route-rule.api.ts" />
+	</ItemGroup>
+
+	<Target Name="RestoreClient" Inputs="Client/package-lock.json" Outputs="Client/node_modules/.package-lock.json">
+		<Exec Command="node --version" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true" IgnoreStandardErrorWarningFormat="true">
+			<Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
+		</Exec>
+		<Error Condition="'$(NodeExitCode)' != '0'" Text="Node.js is needed to build the backoffice client. Install it from https://nodejs.org and build again." />
+		<Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="Client" />
+	</Target>
+
+	<Target Name="BuildClient" DependsOnTargets="RestoreClient" Inputs="@(ClientInput)" Outputs="$(ClientOutput)umbraco-package.json">
+		<Exec Command="npm run build" WorkingDirectory="Client" />
+	</Target>
+
+	<Target Name="IncludeClient" DependsOnTargets="BuildClient" BeforeTargets="ResolveStaticWebAssetsConfiguration;AssignTargetPaths" Condition="'$(NoBuild)' != 'true' and '$(DesignTimeBuild)' != 'true'">
+		<ItemGroup>
+			<Content Remove="@(Content)" Condition="!Exists('%(FullPath)')" />
+			<Content Remove="wwwroot/**" />
+			<Content Include="wwwroot/**" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+		</ItemGroup>
+	</Target>
 </Project>

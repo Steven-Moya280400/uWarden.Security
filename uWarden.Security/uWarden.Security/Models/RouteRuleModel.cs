@@ -4,19 +4,18 @@ using uWarden.Security.Models.Entities;
 
 namespace uWarden.Security.Models
 {
+    public static class RouteRuleActions
+    {
+        public const string Block = "Block";
+        public const string Redirect = "Redirect";
+    }
+
     [TableName(TABLENAME)]
     [PrimaryKey("Id", AutoIncrement = false)]
     [ExplicitColumns]
     public class RouteRuleModel : SecurityUpdatedEntity
     {
         public const string TABLENAME = "uWardenSecurityRouteRule";
-
-        [PrimaryKeyColumn(Name = $"PK_{TABLENAME}", AutoIncrement = false)]
-        public new Guid Id
-        {
-            get => base.Id;
-            set => base.Id = value;
-        }
 
         [Column("SortOrder")]
         public int SortOrder { get; set; }
@@ -36,6 +35,19 @@ namespace uWarden.Security.Models
         [SpecialDbType(SpecialDbTypes.NVARCHARMAX)]
         [NullSetting(NullSetting = NullSettings.Null)]
         public string? Methods { get; set; }
+
+        [Column("Action")]
+        [Length(20)]
+        public string Action { get; set; } = RouteRuleActions.Block;
+
+        [Column("Target")]
+        [Length(2000)]
+        [NullSetting(NullSetting = NullSettings.Null)]
+        public string? Target { get; set; }
+
+        [Column("StatusCode")]
+        [NullSetting(NullSetting = NullSettings.Null)]
+        public int? StatusCode { get; set; }
 
         [Column("Version")]
         public int Version { get; set; }
