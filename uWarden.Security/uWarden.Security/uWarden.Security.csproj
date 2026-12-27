@@ -14,7 +14,11 @@
 		<Product>uWarden.Security</Product>
 		<Title>uWarden.Security</Title>
 		<Description>Manage redirects, security headers, caching, CORS, cookies and access restrictions from the Umbraco backoffice instead of web.config.</Description>
-		<PackageTags>umbraco plugin package</PackageTags>
+		<PackageTags>umbraco umbraco-marketplace plugin package security redirects</PackageTags>
+		<PackageProjectUrl>https://github.com/Steven-Moya280400/uWarden.Security</PackageProjectUrl>
+		<RepositoryUrl>https://github.com/Steven-Moya280400/uWarden.Security.git</RepositoryUrl>
+		<RepositoryType>git</RepositoryType>
+		<PackageLicenseExpression>MIT</PackageLicenseExpression>
 		<PackageIcon>icon.png</PackageIcon>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 	</PropertyGroup>
