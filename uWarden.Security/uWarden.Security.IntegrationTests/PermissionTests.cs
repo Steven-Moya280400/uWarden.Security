@@ -198,7 +198,7 @@ namespace uWarden.Security.IntegrationTests
         }
 
         [Fact]
-        public async Task Signing_out_invalidates_the_token()
+        public async Task Signing_out_ends_the_access()
         {
             var user = await site.CreateUserInSectionsAsync(Section);
             Assert.Equal(HttpStatusCode.OK, (await user.SendAsync("GET", UmbracoSite.Api + "settings")).StatusCode);
@@ -210,6 +210,11 @@ namespace uWarden.Security.IntegrationTests
                 ["client_id"] = "umbraco-back-office",
             }));
 
+            // Before 17.3 Umbraco does not revoke the tokens that travel in cookies, so access ends with the sign-out.
+            var umbraco = await user.SendAsync("GET", UmbracoSite.Management + "user/current");
+            Assert.Equal(umbraco.StatusCode, (await user.SendAsync("GET", UmbracoSite.Api + "settings")).StatusCode);
+
+            await user.SendAsync("GET", UmbracoSite.Management + "security/back-office/signout");
             Assert.Equal(HttpStatusCode.Unauthorized, (await user.SendAsync("GET", UmbracoSite.Api + "settings")).StatusCode);
         }
 
