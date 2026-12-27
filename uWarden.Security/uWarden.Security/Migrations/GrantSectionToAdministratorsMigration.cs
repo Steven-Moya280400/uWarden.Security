@@ -13,6 +13,6 @@ namespace uWarden.Security.Migrations
                 $"INSERT INTO {Constants.DatabaseSchema.Tables.UserGroup2App} (userGroupId, app) "
                 + $"SELECT g.id, @0 FROM {Constants.DatabaseSchema.Tables.UserGroup} g WHERE g.userGroupAlias = @1 "
                 + $"AND NOT EXISTS (SELECT 1 FROM {Constants.DatabaseSchema.Tables.UserGroup2App} a WHERE a.userGroupId = g.id AND a.app = @0)",
-                SecuritySection.Alias, Constants.Security.AdminGroupAlias);
+                [SecuritySection.Alias, Constants.Security.AdminGroupAlias]);
     }
 }
