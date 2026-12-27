@@ -1,0 +1,61 @@
+{
+  "$schema": "https://marketplace.umbraco.com/umbraco-marketplace-schema.json",
+  "Title": "uWarden.Security",
+  "Description": "Manage redirects, security headers, caching, CORS, cookies and access restrictions from the Umbraco backoffice instead of web.config.",
+  "Category": "Developer Tools",
+  "PackageType": "Package",
+  "LicenseTypes": [
+    "Free"
+  ],
+  "AuthorDetails": {
+    "Name": "Steven Moya",
+    "Url": "https://github.com/Steven-Moya280400",
+    "ImageUrl": "https://github.com/Steven-Moya280400.png"
+  },
+  "DocumentationUrl": "https://github.com/Steven-Moya280400/uWarden.Security#readme",
+  "IssueTrackerUrl": "https://github.com/Steven-Moya280400/uWarden.Security/issues",
+  "Tags": [
+    "security",
+    "redirects",
+    "headers",
+    "CSP",
+    "CORS",
+    "cache",
+    "cookies",
+    "web.config"
+  ],
+  "Screenshots": [
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/redirects.png",
+      "Caption": "Redirects and blocked paths"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/redirect-edit.png",
+      "Caption": "Editing a redirect"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/headers.png",
+      "Caption": "Response headers"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/cache.png",
+      "Caption": "Browser and CDN cache"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/cors.png",
+      "Caption": "Access from other sites (CORS)"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/cookies.png",
+      "Caption": "Cookie protection"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/general.png",
+      "Caption": "HTTPS, CSP, IP addresses and request filtering"
+    },
+    {
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/history.png",
+      "Caption": "History of changes"
+    }
+  ]
+}
