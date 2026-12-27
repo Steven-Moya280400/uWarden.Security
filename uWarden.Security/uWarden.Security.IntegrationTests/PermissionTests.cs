@@ -242,10 +242,15 @@ namespace uWarden.Security.IntegrationTests
         {
             var before = await Endpoints.StateAsync(site);
 
-            foreach (var type in new[] { "application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data; boundary=x" })
+            foreach (var type in new[] { "application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data" })
             {
-                var content = new StringContent(Endpoints.ValidBody("route-rules").ToJsonString());
-                content.Headers.ContentType = MediaTypeHeaderValue.Parse(type);
+                HttpContent content = new StringContent(Endpoints.ValidBody("route-rules").ToJsonString());
+
+                if (type == "multipart/form-data")
+                    content = new MultipartFormDataContent { { content, "rule" } };
+                else
+                    content.Headers.ContentType = MediaTypeHeaderValue.Parse(type);
+
                 Assert.Equal(HttpStatusCode.Unauthorized, (await site.Admin.SendWithOnlyCookiesAsync("POST", UmbracoSite.Api + "route-rules", content)).StatusCode);
             }
 
