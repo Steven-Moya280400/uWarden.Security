@@ -1,4 +1,4 @@
-![uWarden.Security logo](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v16/main/assets/icon.png)
+![uWarden.Security logo](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v17/main/assets/icon.png)
 
 # uWarden.Security
 
@@ -6,7 +6,7 @@ uWarden.Security moves the rules you would normally write in the IIS `web.config
 
 You create a rule in a form, save it, and it is in use at once. There is no file to edit, no restart and no deployment.
 
-![The redirects and blocks page in the Umbraco backoffice](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v16/main/screenshots/redirects.png)
+![The redirects and blocks page in the Umbraco backoffice](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v17/main/screenshots/redirects.png)
 
 ## What it manages
 
@@ -39,6 +39,7 @@ The uWarden.Security major version matches the Umbraco major version:
 | 14 | 14.x | 8 |
 | 15 | 15.x | 9 |
 | 16 | 16.x | 9 |
+| 17 | 17.x | 10 |
 
 ### What changes after installing
 
@@ -57,7 +58,7 @@ Permissions-Policy: camera=(), microphone=(), geolocation=()
 
 Click **Create rule**, choose whether to redirect or block, and enter the path. A `*` matches any text, and each `*` in the target is replaced by what the matching `*` of the path captured.
 
-![Editing the rule that moves the blog to the news section](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v16/main/screenshots/redirect-edit.png)
+![Editing the rule that moves the blog to the news section](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v17/main/screenshots/redirect-edit.png)
 
 These are the rules in the first screenshot, and what they do:
 
@@ -99,7 +100,7 @@ Existing `web.config` rules are not imported, and IIS applies them before the re
 
 Set, add or remove response headers, for the whole site or only for some paths or content types.
 
-![The response headers page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v16/main/screenshots/headers.png)
+![The response headers page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v17/main/screenshots/headers.png)
 
 | Goal | Header | Action | Value | Path | Content type |
 | --- | --- | --- | --- | --- | --- |
@@ -113,7 +114,7 @@ Every rule that matches applies, from lowest to highest order.
 
 Decide how long browsers and CDNs keep each response.
 
-![The cache page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v16/main/screenshots/cache.png)
+![The cache page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v17/main/screenshots/cache.png)
 
 | Goal | Path | Content type | Who can keep it | Duration | `Cache-Control` sent |
 | --- | --- | --- | --- | --- | --- |
@@ -127,7 +128,7 @@ Only the first match applies, so put the specific rules first. Responses with co
 
 Choose which other sites can call yours from the browser.
 
-![The CORS page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v16/main/screenshots/cors.png)
+![The CORS page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v17/main/screenshots/cors.png)
 
 For example, to let an app at `https://app.example.com` read your content through the Delivery API:
 
@@ -155,7 +156,7 @@ When several policies match, the one with the most specific path applies.
 
 Add `Secure`, `HttpOnly` and `SameSite` to the cookies the site sends, without changing the code that creates them.
 
-![The cookies page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v16/main/screenshots/cookies.png)
+![The cookies page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v17/main/screenshots/cookies.png)
 
 | Order | Cookie name | Protections | Why |
 | --- | --- | --- | --- |
@@ -174,7 +175,7 @@ Only the first match applies. `Secure` and `HttpOnly` are never removed from a c
 
 The settings that apply to the whole site.
 
-![The HTTPS settings of the General page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v16/main/screenshots/general.png)
+![The HTTPS settings of the General page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v17/main/screenshots/general.png)
 
 | Goal | Setting | Example |
 | --- | --- | --- |
@@ -193,7 +194,7 @@ In test mode, the browser reports in its console what the CSP would block, witho
 
 Who changed what, and when, with the value before and after. It cannot be edited or deleted from the backoffice.
 
-![The history of changes](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v16/main/screenshots/history.png)
+![The history of changes](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v17/main/screenshots/history.png)
 
 ## Configuration
 
@@ -274,4 +275,4 @@ dotnet test uWarden.Security/uWarden.Security.Tests
 
 ## License
 
-uWarden.Security is licensed under the [MIT License](https://github.com/Steven-Moya280400/uWarden.Security/blob/v16/main/LICENSE).
+uWarden.Security is licensed under the [MIT License](https://github.com/Steven-Moya280400/uWarden.Security/blob/v17/main/LICENSE).

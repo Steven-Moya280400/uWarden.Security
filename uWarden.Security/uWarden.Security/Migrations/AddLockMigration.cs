@@ -13,8 +13,8 @@ namespace uWarden.Security.Migrations
         {
             const string table = Constants.DatabaseSchema.Tables.Lock;
 
-            if (await Database.ExecuteScalarAsync<int>($"SELECT COUNT(*) FROM {table} WHERE id = @0", LockId) == 0)
-                await Database.ExecuteAsync($"INSERT INTO {table} (id, value, name) VALUES (@0, 1, @1)", LockId, "uWardenSecurity");
+            if (await Database.ExecuteScalarAsync<int>($"SELECT COUNT(*) FROM {table} WHERE id = @0", [LockId]) == 0)
+                await Database.ExecuteAsync($"INSERT INTO {table} (id, value, name) VALUES (@0, 1, @1)", [LockId, "uWardenSecurity"]);
         }
     }
 }
