@@ -219,6 +219,16 @@ namespace uWarden.Security.Tests
         }
 
         [Fact]
+        public void Cookie_rules_do_not_touch_the_session_of_the_backoffice()
+        {
+            Assert.Null(CookieRule.TryCreate(new() { NamePattern = "*", Secure = true, SameSite = "None" }, out var rule));
+            string?[] session = ["UMB_UCONTEXT=1; path=/; samesite=strict", "UMB_UCONTEXTC1=1; path=/; samesite=strict"];
+
+            Assert.Equal(session, CookieRule.Apply([rule!], session, "UMB_UCONTEXT"));
+            Assert.Equal("a=1; path=/; secure; samesite=none", CookieRule.Apply([rule!], ["a=1; path=/; samesite=strict"], "UMB_UCONTEXT").Single());
+        }
+
+        [Fact]
         public async Task The_backoffice_is_out_of_reach_of_stored_headers_and_restrictions()
         {
             var header = new HeaderRuleModel { Id = Guid.NewGuid(), Enabled = true, HeaderName = "X-Test", Value = "1" };
