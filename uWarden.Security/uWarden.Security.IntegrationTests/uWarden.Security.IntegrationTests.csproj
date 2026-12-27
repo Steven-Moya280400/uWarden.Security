@@ -9,7 +9,7 @@
   </PropertyGroup>
 
   <PropertyGroup>
-    <UmbracoVersion>15.0.0</UmbracoVersion>
+    <UmbracoVersion>16.0.0</UmbracoVersion>
   </PropertyGroup>
 
   <ItemGroup>

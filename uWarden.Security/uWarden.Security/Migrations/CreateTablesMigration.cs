@@ -3,11 +3,11 @@ using uWarden.Security.Models;
 
 namespace uWarden.Security.Migrations
 {
-    public class CreateTablesMigration : MigrationBase
+    public class CreateTablesMigration : AsyncMigrationBase
     {
         public CreateTablesMigration(IMigrationContext context) : base(context) { }
 
-        protected override void Migrate()
+        protected override Task MigrateAsync()
         {
             CreateTable<SettingsModel>(SettingsModel.TABLENAME);
             CreateTable<RouteRuleModel>(RouteRuleModel.TABLENAME);
@@ -17,6 +17,8 @@ namespace uWarden.Security.Migrations
             CreateTable<CspReportModel>(CspReportModel.TABLENAME);
             CreateTable<EventModel>(EventModel.TABLENAME);
             CreateTable<AuditModel>(AuditModel.TABLENAME);
+
+            return Task.CompletedTask;
         }
 
         private void CreateTable<TModel>(string tableName)
