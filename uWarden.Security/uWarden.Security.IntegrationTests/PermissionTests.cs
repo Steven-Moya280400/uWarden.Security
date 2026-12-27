@@ -5,7 +5,6 @@ using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Umbraco.Cms.Web.Common.Controllers;
 using Umbraco.Cms.Web.Common.Routing;
 using Umbraco.Cms.Web.Website.Controllers;
 using uWarden.Security.Authorization;
@@ -36,7 +35,6 @@ namespace uWarden.Security.IntegrationTests
             {
                 Assert.True(typeof(SecurityControllerBase).IsAssignableFrom(x), $"{x.Name} does not inherit the permissions");
                 Assert.False(typeof(SurfaceController).IsAssignableFrom(x), $"{x.Name} is a surface controller");
-                Assert.False(typeof(UmbracoApiController).IsAssignableFrom(x), $"{x.Name} is a public API controller");
                 Assert.NotNull(x.GetCustomAttribute<BackOfficeRouteAttribute>());
                 Assert.DoesNotContain(x.GetMembers().Append(x), m => m.GetCustomAttributes(true).OfType<IAllowAnonymous>().Any());
             });

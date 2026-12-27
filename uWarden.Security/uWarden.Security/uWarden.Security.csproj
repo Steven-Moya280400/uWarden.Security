@@ -9,7 +9,7 @@
 
 	<PropertyGroup>
 		<PackageId>uWarden.Security</PackageId>
-		<Version>17.0.0</Version>
+		<Version>18.0.0</Version>
 		<Authors>Steven Moya</Authors>
 		<Product>uWarden.Security</Product>
 		<Title>uWarden.Security</Title>
@@ -29,8 +29,8 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<PackageReference Include="Umbraco.Cms.Web.Website" Version="[17.0.0,18.0.0)" />
-		<PackageReference Include="Umbraco.Cms.Web.Common" Version="[17.0.0,18.0.0)" />
+		<PackageReference Include="Umbraco.Cms.Web.Website" Version="[18.0.0,19.0.0)" />
+		<PackageReference Include="Umbraco.Cms.Web.Common" Version="[18.0.0,19.0.0)" />
 	</ItemGroup>
 
 	<ItemGroup>
