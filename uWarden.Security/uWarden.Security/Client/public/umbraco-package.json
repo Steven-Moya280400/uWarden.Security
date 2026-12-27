@@ -1,0 +1,13 @@
+{
+  "id": "uWarden.Security",
+  "name": "uWarden.Security",
+  "allowPackageTelemetry": true,
+  "extensions": [
+    {
+      "type": "bundle",
+      "alias": "uWarden.Security.Bundle",
+      "name": "uWarden Security Bundle",
+      "js": "/App_Plugins/uWarden.Security/uwarden-security.js"
+    }
+  ]
+}
