@@ -1,113 +1,221 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/assets/icon.png" alt="uWarden.Security" width="120" />
+</p>
+
 # uWarden.Security
 
-Manage redirects, blocked paths, security headers, caching, CORS, cookies and access restrictions from the Umbraco backoffice, instead of editing IIS rules in `web.config`.
+uWarden.Security moves the rules you would normally write in the IIS `web.config` into the Umbraco backoffice: redirects, blocked paths, security headers, caching, CORS, cookies and access restrictions.
 
-Changes take effect as soon as you save them, without restarting the site or deploying again.
+You create a rule in a form, save it, and it is in use at once. There is no file to edit, no restart and no deployment.
 
-## Features
+![The redirects and blocks page in the Umbraco backoffice](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/redirects.png)
 
-Everything is in a new **Security** section of the backoffice, available in English and Spanish:
+## What it manages
 
-| Page | What it does |
-|---|---|
-| **Redirects and blocks** | Redirects (301, 302, 307, 308) and blocked paths (403, 404, 410), with `*` wildcards and optional HTTP methods. Redirects that would loop are rejected. |
-| **Headers** | Sets, adds or removes response headers, by path and content type. |
-| **Cache** | Sets `Cache-Control` for browsers and CDNs, by path and content type. |
-| **CORS** | Chooses which other sites can call yours from the browser, for example an app that uses the Delivery API. |
-| **Cookies** | Adds `Secure`, `HttpOnly` and `SameSite` to the cookies the site sends. |
-| **General** | HTTPS redirect, HSTS, common security headers, Content Security Policy, IP restrictions, blocked paths, allowed HTTP methods, query string filtering and maximum request size. |
-| **History** | Who changed what, and when. |
+Everything is in a new **Security** section of the backoffice, in English and Spanish:
 
-## Requirements
+- [Redirects and blocks](#redirects-and-blocks)
+- [Response headers](#headers)
+- [Browser and CDN cache](#cache)
+- [Access from other sites (CORS)](#cors)
+- [Cookie protection](#cookies)
+- [HTTPS, CSP, IP addresses and request filtering](#general)
+- [History of changes](#history)
 
-- Umbraco 14
-- .NET 8
+## Install
 
-The major version of the package matches the major version of Umbraco: 14.x is for Umbraco 14.
+Add the package to your Umbraco site. `--prerelease` is needed while it is in beta:
 
-Node.js is **not** needed to use the package, only to build it from source.
+```bash
+dotnet add package uWarden.Security --prerelease
+```
 
-## Installation
+Run the site, sign in to the backoffice and open the **Security** section. The package registers itself and creates its database tables, so there is nothing to add to `Program.cs`.
 
-1. Add the package to your Umbraco project:
+Administrators get access automatically. To give it to someone else, add the **Security** section to their group in **Users > User groups**. Do it with care: whoever has the section can redirect or block any page of the site.
 
-   ```shell
-   dotnet add package uWarden.Security --prerelease
-   ```
+The uWarden.Security major version matches the Umbraco major version:
 
-   `--prerelease` is needed while the package is in beta.
-
-2. Start the site. The package registers itself and creates its database tables, so there is nothing to add to `Program.cs`.
-
-3. Sign in to the backoffice and open the **Security** section. If you were already signed in, reload the page.
-
-The Administrators group gets access automatically. To give it to others, add the **Security** section to their group in **Users > User groups**.
+| Umbraco | uWarden.Security | .NET |
+| --- | --- | --- |
+| 14 | 14.x | 8 |
 
 ### What changes after installing
 
-These defaults apply from the first start. You can change them on the **General** page:
+These headers are sent from the first start, and you can change them on the **General** page:
 
-- `X-Content-Type-Options: nosniff`
-- `X-Frame-Options: SAMEORIGIN`
-- `Referrer-Policy: strict-origin-when-cross-origin`
-- `Permissions-Policy: camera=(), microphone=(), geolocation=()`
-- The `X-Powered-By` header is removed when the application adds it
+```http
+X-Content-Type-Options: nosniff
+X-Frame-Options: SAMEORIGIN
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+```
 
-Everything else is off until you turn it on.
+`X-Powered-By` is removed when the application adds it. Everything else is off until you turn it on.
 
-## Examples
+## Redirects and blocks
 
-### Redirects
+Click **Create rule**, choose whether to redirect or block, and enter the path. A `*` matches any text, and each `*` in the target is replaced by what the matching `*` of the path captured.
 
-| Path | Target | Result |
-|---|---|---|
-| `/about-us` | `/about` | Redirects a single page |
-| `/blog/*` | `/news/*` | `/blog/2024/hello` goes to `/news/2024/hello` |
-| `/shop/*` | `https://shop.example.com/*` | Moves a whole folder to another domain |
+![Editing the rule that moves the blog to the news section](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/redirect-edit.png)
 
-Each `*` in the target is replaced by the text that the matching `*` of the path captured. The query string is kept. Use 302 while testing, because browsers remember a 301.
+These are the rules in the first screenshot, and what they do:
 
-### Cache
+| Path | Action | Target | Request | Response |
+| --- | --- | --- | --- | --- |
+| `/about-us` | Redirect 301 | `/about` | `/about-us?ref=mail` | Goes to `/about?ref=mail` |
+| `/blog/*` | Redirect 301 | `/news/*` | `/blog/2024/hello` | Goes to `/news/2024/hello` |
+| `/shop/*` | Redirect 302 | `https://shop.example.com/*` | `/shop/cart` | Goes to `https://shop.example.com/cart` |
+| `/summer-2023/*` | Block 410 | | `/summer-2023/offer` | 410 Gone |
+| `/wp-*` | Block 404 | | `/wp-login.php` | 404 Not Found |
+| `/feed/*` | Block 403, only for POST, PUT and DELETE | | `POST /feed/news` | 403 Forbidden; a GET still works |
 
-To let browsers and CDNs keep media files for 30 days, create a rule with the path `/media/*`, the **Anyone** option and a duration of `2592000` seconds.
+Rules run from lowest to highest order and only the first match applies. A redirect that would never end is rejected when you save it. Use 302 while testing, because browsers remember a 301.
 
-## How it works
+### Moving a rule from web.config
 
-The package adds a middleware at the start of the Umbraco pipeline. Each request goes through these steps, and the first one that answers ends it:
+This IIS rule:
 
-1. Redirect to HTTPS
-2. IP restrictions
-3. Blocked paths
-4. CORS
-5. Redirects and blocks
-6. Allowed HTTP methods
-7. Query string filtering
-8. Maximum request size
+```xml
+<rule name="Blog moved to news" stopProcessing="true">
+  <match url="^blog/(.*)" />
+  <action type="Redirect" url="/news/{R:1}" redirectType="Permanent" />
+</rule>
+```
 
-Cookie, cache and header rules are applied to the response, just before it is sent.
+becomes this one in the backoffice:
 
-- **Order:** rules run from lowest to highest order. In redirects, cache and cookies, only the first match applies. Every header rule that matches applies. In CORS, the policy with the most specific path wins.
-- **Performance:** the rules are kept in memory and are read from the database again only when something changes.
-- **Several servers:** changes are sent to the other servers through Umbraco's own cache refreshers.
-- **If the database fails:** the last known rules stay in use, and the package tries again 30 seconds later.
+| Field | Value |
+| --- | --- |
+| Name | Blog moved to news |
+| Action | Redirect |
+| Path | `/blog/*` |
+| Target | `/news/*` |
+| Response code | 301 |
 
-### The backoffice stays accessible
+Existing `web.config` rules are not imported, and IIS applies them before the request reaches Umbraco. Remove each one after creating it in the backoffice.
 
-Redirects and blocks, header, cache, CORS and cookie rules, method restrictions and query string filtering do not affect the backoffice. The HTTPS redirect, IP restrictions, maximum request size and general security headers do. The Content Security Policy does not, unless you set `CspIncludesBackOffice`.
+## Headers
 
-When you save the general settings, the package rejects IP restrictions that would lock you out, and only lets you turn on the HTTPS redirect if you are using HTTPS.
+Set, add or remove response headers, for the whole site or only for some paths or content types.
+
+![The response headers page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/headers.png)
+
+| Goal | Header | Action | Value | Path | Content type |
+| --- | --- | --- | --- | --- | --- |
+| Keep a folder out of search engines | `X-Robots-Tag` | Set | `noindex` | `/internal/*` | |
+| Isolate your pages from the windows that open them | `Cross-Origin-Opener-Policy` | Set | `same-origin` | | `text/html` |
+| Hide a header that the application adds | `X-Generator` | Remove | | | |
+
+Every rule that matches applies, from lowest to highest order.
+
+## Cache
+
+Decide how long browsers and CDNs keep each response.
+
+![The cache page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/cache.png)
+
+| Goal | Path | Content type | Who can keep it | Duration | `Cache-Control` sent |
+| --- | --- | --- | --- | --- | --- |
+| Keep media for 30 days | `/media/*` | | Anyone | `2592000` | `public, max-age=2592000` |
+| Never store account pages | `/account/*` | | Nobody | | `no-store` |
+| Always check for a newer version of a page | | `text/html` | Anyone, but checking every time | | `no-cache` |
+
+Only the first match applies, so put the specific rules first. Responses with cookies, for signed-in members or in preview are never shared.
+
+## CORS
+
+Choose which other sites can call yours from the browser.
+
+![The CORS page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/cors.png)
+
+For example, to let an app at `https://app.example.com` read your content through the Delivery API:
+
+| Field | Value |
+| --- | --- |
+| Name | App with the Delivery API |
+| Allowed origins | `https://app.example.com` |
+| Path | `/umbraco/delivery/*` |
+| Allowed methods | GET |
+| Allowed request headers | `Api-Key` and `Accept-Language`, one per line |
+| Remember the permission (seconds) | `600` |
+
+The app can then make this call, and scripts from other sites cannot read the response:
+
+```js
+const response = await fetch('https://www.example.com/umbraco/delivery/api/v2/content', {
+  headers: { 'Accept-Language': 'en-US' },
+});
+const { items } = await response.json();
+```
+
+When several policies match, the one with the most specific path applies.
+
+## Cookies
+
+Add `Secure`, `HttpOnly` and `SameSite` to the cookies the site sends, without changing the code that creates them.
+
+![The cookies page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/cookies.png)
+
+| Order | Cookie name | Protections | Why |
+| --- | --- | --- | --- |
+| 10 | `consent*` | Secure, SameSite=Lax | The page needs to read it, so it cannot be HttpOnly |
+| 20 | `*` | Secure, HttpOnly, SameSite=Lax | Every other cookie |
+
+With these rules, a cookie that the site sends as `cart=42; path=/` reaches the browser as:
+
+```http
+Set-Cookie: cart=42; path=/; secure; samesite=lax; httponly
+```
+
+Only the first match applies, and `Secure` and `HttpOnly` are never removed from a cookie that already has them.
+
+## General
+
+The settings that apply to the whole site.
+
+![The HTTPS settings of the General page](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/general.png)
+
+| Goal | Setting | Example |
+| --- | --- | --- |
+| Always use HTTPS | **Redirect to HTTPS** | |
+| Make browsers remember to use HTTPS | **HSTS** | Start with `300` seconds, then raise it to `31536000` |
+| Limit where scripts, styles and images come from | **CSP**, with **Test mode** first | `default-src 'self'; img-src 'self' data:` |
+| Open the site only to your office | **Restrict by IP address**, **Allowed addresses** | `203.0.113.10` or `10.0.0.0/8` |
+| Close a folder and everything under it | **Blocked paths** | `/private` |
+| Accept only some HTTP methods | **Restrict HTTP methods** | GET, HEAD and POST |
+| Reject suspicious query strings | **Filter the query string** | `<script` |
+| Limit the size of uploads | **Maximum request size (MB)** | `20` |
+
+In test mode, the browser reports in its console what the CSP would block, without blocking it.
+
+## History
+
+Who changed what, and when, with the value before and after. It cannot be edited or deleted from the backoffice.
+
+![The history of changes](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v14/main/screenshots/history.png)
 
 ## Configuration
 
-`appsettings.json` is optional. It sets the starting values of the **General** page, and values saved in the backoffice take precedence over it:
+Most sites need no configuration. If you want to, set the starting values of the **General** page in `appsettings.json`. What you save in the backoffice takes precedence:
 
 ```json
 {
   "uWarden": {
     "Security": {
+      "EnforceHttps": true,
       "HstsEnabled": true,
       "HstsMaxAge": 300,
-      "BlockedPaths": [ "/private" ]
+      "CspEnabled": true,
+      "CspReportOnly": true,
+      "ContentSecurityPolicy": "default-src 'self'; img-src 'self' data:",
+      "BlockedPaths": [ "/private", "/backup" ],
+      "QueryFilteringEnabled": true,
+      "BlockedQueryPatterns": [ "<script" ],
+      "MaxRequestBodySizeBytes": 20971520,
+      "CustomHeaders": {
+        "X-Environment": "production"
+      }
     }
   }
 }
@@ -116,15 +224,15 @@ When you save the general settings, the package rejects IP restrictions that wou
 These options can only be set here:
 
 | Option | Default | Description |
-|---|---|---|
+| --- | --- | --- |
 | `Enabled` | `true` | Turns the whole package on or off. |
 | `SafeMode` | `false` | Ignores everything saved in the backoffice and uses only `appsettings.json`. |
 | `CspIncludesBackOffice` | `false` | Also applies the Content Security Policy to the backoffice. |
-| `CustomHeaders` | `{}` | Extra response headers for the whole site, including the backoffice, as name and value pairs. |
+| `CustomHeaders` | `{}` | Extra response headers for the whole site, including the backoffice. |
 
 ### Locked out?
 
-Turn on safe mode to get back in, then correct the rule or setting and turn it off again:
+The rules never affect the backoffice, and the package rejects IP restrictions that would lock you out when you save them. If you still lose access, for example because your address changed, turn on safe mode, correct the setting and turn it off again:
 
 ```json
 {
@@ -138,30 +246,32 @@ Turn on safe mode to get back in, then correct the rule or setting and turn it o
 
 ## Good to know
 
+- **Backoffice:** the HTTPS redirect, IP restrictions, maximum request size and general security headers also apply to it. The rules, method restrictions and query string filtering do not.
 - **Proxies and CDNs:** if the site is behind one, configure [forwarded headers](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer) in the application. Otherwise, IP restrictions see the address of the proxy, and the HTTPS redirect may loop.
-- **IIS still has its own limits:** headers that IIS adds after the application, such as `Server`, cannot be removed from here, and the maximum request size cannot exceed the one in IIS (30 MB by default).
-- **Existing `web.config` rules are not imported.** IIS keeps applying them before the request reaches Umbraco, so remove each one after creating it again in the backoffice.
-- **HSTS and CSP:** start HSTS with a short duration, and CSP in test mode, because browsers remember the first and the second can break pages.
+- **IIS limits:** headers that IIS adds after the application, such as `Server`, cannot be removed from here, and the maximum request size cannot exceed the one in IIS (30 MB by default).
+- **Several servers:** changes reach the other servers through Umbraco's own cache refreshers.
+- **If the database fails:** the last known rules stay in use, and the package tries again 30 seconds later.
 - **Uninstalling** the package does not delete its database tables.
 
-## Building from source
+## Contributing
 
-You need the .NET 8 SDK and Node.js. The build also installs the npm dependencies and compiles the backoffice client:
+Bug reports, ideas and pull requests are welcome in [GitHub issues](https://github.com/Steven-Moya280400/uWarden.Security/issues). Say which Umbraco and uWarden.Security versions you run.
 
-```shell
+| Folder in `uWarden.Security/` | What it is |
+| --- | --- |
+| `uWarden.Security` | The package. The backoffice client is in `Client/`. |
+| `uWarden.Security.Web` | An Umbraco site to try it. |
+| `uWarden.Security.Tests` | Unit tests. |
+| `uWarden.Security.IntegrationTests` | Integration tests against a real Umbraco site. |
+
+```bash
 dotnet build uWarden.Security/uWarden.Security/uWarden.Security.csproj
-dotnet pack uWarden.Security/uWarden.Security/uWarden.Security.csproj -c Release
 ```
 
-| Folder in `uWarden.Security/` | Contents |
-|---|---|
-| `uWarden.Security` | The package. The backoffice client is in `Client/`. |
-| `uWarden.Security.Web` | Umbraco site to try it |
-| `uWarden.Security.Tests` | Unit tests |
-| `uWarden.Security.IntegrationTests` | Integration tests |
-
-Opening the whole solution (`.slnx`) needs the .NET SDK 9.0.200 or later.
+```bash
+dotnet test uWarden.Security/uWarden.Security.Tests
+```
 
 ## License
 
-[MIT](https://github.com/Steven-Moya280400/uWarden.Security/blob/main/LICENSE)
+uWarden.Security is licensed under the [MIT License](https://github.com/Steven-Moya280400/uWarden.Security/blob/v14/main/LICENSE).
