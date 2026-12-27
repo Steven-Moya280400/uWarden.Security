@@ -3,8 +3,11 @@ using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text;
 using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Umbraco.Cms.Web.Common.Routing;
 using Umbraco.Cms.Web.Website.Controllers;
 using uWarden.Security.Authorization;
@@ -201,17 +204,6 @@ namespace uWarden.Security.IntegrationTests
             var user = await site.CreateUserInSectionsAsync(Section);
             Assert.Equal(HttpStatusCode.OK, (await user.SendAsync("GET", UmbracoSite.Api + "settings")).StatusCode);
 
-            await user.SendAsync("POST", UmbracoSite.Management + "security/back-office/revoke", new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["token"] = user.Token,
-                ["token_type_hint"] = "access_token",
-                ["client_id"] = "umbraco-back-office",
-            }));
-
-            // Before 17.3 Umbraco does not revoke the tokens that travel in cookies, so access ends with the sign-out.
-            var umbraco = await user.SendAsync("GET", UmbracoSite.Management + "user/current");
-            Assert.Equal(umbraco.StatusCode, (await user.SendAsync("GET", UmbracoSite.Api + "settings")).StatusCode);
-
             await user.SendAsync("GET", UmbracoSite.Management + "security/back-office/signout");
             Assert.Equal(HttpStatusCode.Unauthorized, (await user.SendAsync("GET", UmbracoSite.Api + "settings")).StatusCode);
         }
@@ -221,7 +213,9 @@ namespace uWarden.Security.IntegrationTests
         {
             static string Part(string json) => Convert.ToBase64String(Encoding.UTF8.GetBytes(json)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
             var claims = Part($$"""{"sub":"-1","role":"admin","iss":"{{site.Address}}/","exp":4102444800,"scope":"offline_access"}""");
-            var token = site.Admin.Token;
+            var session = site.Admin.SessionCookies.Select(x => x.Split(';')[0]).OrderByDescending(x => x.Length).First();
+            var name = session.Split('=', 2)[0];
+            var token = session.Split('=', 2)[1];
             using var client = site.Anonymous();
 
             foreach (var value in new[]
@@ -238,14 +232,36 @@ namespace uWarden.Security.IntegrationTests
                 request.Headers.TryAddWithoutValidation("Authorization", value);
                 Assert.True(HttpStatusCode.Unauthorized == (await client.SendAsync(request)).StatusCode, value);
             }
+
+            foreach (var value in new[]
+            {
+                "", "null", "admin", claims, new string('a', 3000), "chunks-2", token[..^5], token[..(token.Length / 2)],
+                new string(token.Reverse().ToArray()), (token[0] == 'A' ? 'B' : 'A') + token[1..],
+            })
+            {
+                var request = new HttpRequestMessage(HttpMethod.Get, UmbracoSite.Api + "settings");
+                request.Headers.TryAddWithoutValidation("Cookie", $"{name}={value}");
+                Assert.True(HttpStatusCode.Unauthorized == (await client.SendAsync(request)).StatusCode, value);
+            }
         }
 
         [Fact]
         public async Task Another_site_cannot_use_the_session_of_an_administrator()
         {
+            // Browsers do not send a SameSite=Strict cookie with the requests of other sites.
+            var name = site.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>().Get(Umbraco.Cms.Core.Constants.Security.BackOfficeAuthenticationType).Cookie.Name!;
+            Assert.Contains(site.Admin.SessionCookies, x => x.StartsWith(name, StringComparison.Ordinal));
+            Assert.All(site.Admin.SessionCookies, x =>
+            {
+                Assert.Contains("samesite=strict", x, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("httponly", x, StringComparison.OrdinalIgnoreCase);
+                Assert.Contains("secure", x, StringComparison.OrdinalIgnoreCase);
+            });
+
+            // A subdomain does send it, but only with the content types that need no preflight, and those are refused.
             var before = await Endpoints.StateAsync(site);
 
-            foreach (var type in new[] { "application/json", "text/plain", "application/x-www-form-urlencoded", "multipart/form-data" })
+            foreach (var type in new[] { "text/plain", "application/x-www-form-urlencoded", "multipart/form-data" })
             {
                 HttpContent content = new StringContent(Endpoints.ValidBody("route-rules").ToJsonString());
 
@@ -254,10 +270,9 @@ namespace uWarden.Security.IntegrationTests
                 else
                     content.Headers.ContentType = MediaTypeHeaderValue.Parse(type);
 
-                Assert.Equal(HttpStatusCode.Unauthorized, (await site.Admin.SendWithOnlyCookiesAsync("POST", UmbracoSite.Api + "route-rules", content)).StatusCode);
+                Assert.Equal(HttpStatusCode.UnsupportedMediaType, (await site.Admin.SendAsync("POST", UmbracoSite.Api + "route-rules", content)).StatusCode);
             }
 
-            Assert.Equal(HttpStatusCode.Unauthorized, (await site.Admin.SendWithOnlyCookiesAsync("GET", UmbracoSite.Api + "settings")).StatusCode);
             Assert.Equal(before, await Endpoints.StateAsync(site));
         }
 
@@ -278,7 +293,7 @@ namespace uWarden.Security.IntegrationTests
                     var request = new HttpRequestMessage(HttpMethod.Options, site.Address + path);
                     request.Headers.Add("Origin", "https://evil.example");
                     request.Headers.Add("Access-Control-Request-Method", "PUT");
-                    request.Headers.Add("Access-Control-Request-Headers", "authorization");
+                    request.Headers.Add("Access-Control-Request-Headers", "content-type");
                     return await client.SendAsync(request);
                 }
 

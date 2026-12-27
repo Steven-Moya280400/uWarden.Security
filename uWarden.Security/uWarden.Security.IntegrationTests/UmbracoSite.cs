@@ -195,6 +195,7 @@ namespace uWarden.Security.IntegrationTests
             sections,
             languages = Array.Empty<string>(),
             hasAccessToAllLanguages = true,
+            hasAccessToInvariantForVariant = true,
             documentRootAccess = true,
             mediaRootAccess = true,
             elementRootAccess = true,
@@ -216,38 +217,7 @@ namespace uWarden.Security.IntegrationTests
             var login = await client.PostAsJsonAsync(Management + "security/back-office/login", new { username = email, password = _password });
             Assert.True(login.IsSuccessStatusCode, $"Login: {(int)login.StatusCode} {await login.Content.ReadAsStringAsync()} {ReadLog()}");
 
-            var verifier = Base64Url(RandomNumberGenerator.GetBytes(32));
-            var redirect = Address + "/umbraco/oauth_complete";
-            var query = new Dictionary<string, string>
-            {
-                ["client_id"] = "umbraco-back-office",
-                ["response_type"] = "code",
-                ["scope"] = "offline_access",
-                ["redirect_uri"] = redirect,
-                ["code_challenge"] = Base64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))),
-                ["code_challenge_method"] = "S256",
-                ["state"] = "s",
-                ["prompt"] = "consent",
-                ["access_type"] = "offline",
-            };
-
-            var authorize = await client.GetAsync(Management + "security/back-office/authorize?"
-                + string.Join('&', query.Select(x => $"{x.Key}={Uri.EscapeDataString(x.Value)}")));
-            Assert.True(authorize.StatusCode == HttpStatusCode.Redirect, $"Authorize: {(int)authorize.StatusCode} {await authorize.Content.ReadAsStringAsync()}");
-            var code = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(authorize.Headers.Location!.Query)["code"].ToString();
-
-            var token = await client.PostAsync(Management + "security/back-office/token", new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["grant_type"] = "authorization_code",
-                ["client_id"] = "umbraco-back-office",
-                ["redirect_uri"] = redirect,
-                ["code"] = code,
-                ["code_verifier"] = verifier,
-            }));
-            var body = await token.Content.ReadAsStringAsync();
-            Assert.True(token.IsSuccessStatusCode, $"Token: {(int)token.StatusCode} {body}");
-
-            return new BackOfficeUser(client, cookies, email, (string)JsonNode.Parse(body)!["access_token"]!);
+            return new BackOfficeUser(client, cookies, email, login.Headers.GetValues("Set-Cookie").ToArray());
         }
 
         public string ReadLog()
@@ -263,24 +233,21 @@ namespace uWarden.Security.IntegrationTests
                 return reader.ReadToEnd();
             }));
         }
-
-        private static string Base64Url(byte[] value) => Convert.ToBase64String(value).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 
-    public sealed class BackOfficeUser(HttpClient client, CookieContainer cookies, string email, string token)
+    public sealed class BackOfficeUser(HttpClient client, CookieContainer cookies, string email, string[] sessionCookies)
     {
         public Guid Id { get; set; }
 
         public string Email => email;
 
-        public string Token => token;
+        public string[] SessionCookies => sessionCookies;
 
         public CookieContainer Cookies => cookies;
 
-        public Task<HttpResponseMessage> SendAsync(string method, string path, object? body = null, string? authorization = null, Action<HttpRequestMessage>? change = null)
+        public Task<HttpResponseMessage> SendAsync(string method, string path, object? body = null, Action<HttpRequestMessage>? change = null)
         {
             var request = new HttpRequestMessage(new HttpMethod(method), path);
-            request.Headers.TryAddWithoutValidation("Authorization", authorization ?? $"Bearer {token}");
 
             if (body is not null)
                 request.Content = body as HttpContent ?? JsonContent.Create(body);
@@ -288,8 +255,5 @@ namespace uWarden.Security.IntegrationTests
             change?.Invoke(request);
             return client.SendAsync(request);
         }
-
-        public Task<HttpResponseMessage> SendWithOnlyCookiesAsync(string method, string path, HttpContent? body = null)
-            => client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path) { Content = body });
     }
 }

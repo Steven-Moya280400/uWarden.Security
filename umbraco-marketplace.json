@@ -26,35 +26,35 @@
   ],
   "Screenshots": [
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v18/main/screenshots/redirects.png",
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v19/main/screenshots/redirects.png",
       "Caption": "Redirects and blocked paths"
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v18/main/screenshots/redirect-edit.png",
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v19/main/screenshots/redirect-edit.png",
       "Caption": "Editing a redirect"
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v18/main/screenshots/headers.png",
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v19/main/screenshots/headers.png",
       "Caption": "Response headers"
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v18/main/screenshots/cache.png",
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v19/main/screenshots/cache.png",
       "Caption": "Browser and CDN cache"
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v18/main/screenshots/cors.png",
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v19/main/screenshots/cors.png",
       "Caption": "Access from other sites (CORS)"
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v18/main/screenshots/cookies.png",
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v19/main/screenshots/cookies.png",
       "Caption": "Cookie protection"
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v18/main/screenshots/general.png",
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v19/main/screenshots/general.png",
       "Caption": "HTTPS, CSP, IP addresses and request filtering"
     },
     {
-      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v18/main/screenshots/history.png",
+      "ImageUrl": "https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v19/main/screenshots/history.png",
       "Caption": "History of changes"
     }
   ]

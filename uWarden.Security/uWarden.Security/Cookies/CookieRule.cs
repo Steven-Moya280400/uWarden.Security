@@ -51,13 +51,17 @@ namespace uWarden.Security.Cookies
             return null;
         }
 
-        public static string?[] Apply(IReadOnlyList<CookieRule> rules, IEnumerable<string?> setCookies)
+        public static string?[] Apply(IReadOnlyList<CookieRule> rules, IEnumerable<string?> setCookies, string? backOfficeCookie = null)
             => setCookies.Select(header =>
             {
                 if (!SetCookie.TryParse(header, out var cookie))
                     return header;
 
                 var name = cookie.Name.ToString();
+
+                // The session of the backoffice relies on the SameSite that Umbraco gives it. Long cookies are split into name + C1, C2...
+                if (!string.IsNullOrEmpty(backOfficeCookie) && name.StartsWith(backOfficeCookie, StringComparison.Ordinal))
+                    return header;
 
                 if (rules.FirstOrDefault(x => x._name.IsMatch(name)) is not { } rule)
                     return header;

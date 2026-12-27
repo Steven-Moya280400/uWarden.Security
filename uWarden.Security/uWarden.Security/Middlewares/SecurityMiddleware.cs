@@ -1,8 +1,10 @@
-﻿using Microsoft.AspNetCore.Cors.Infrastructure;
+﻿using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Umbraco.Cms.Core;
 using uWarden.Security.Caching;
 using uWarden.Security.Configuration;
 using uWarden.Security.Cookies;
@@ -15,15 +17,19 @@ namespace uWarden.Security.Middlewares
         private readonly RequestDelegate _next;
         private readonly SecurityConfigurationProvider _configuration;
 
+        private readonly IOptionsMonitor<CookieAuthenticationOptions> _cookieOptions;
+
         private readonly CorsService _corsService;
 
         public SecurityMiddleware(
             RequestDelegate next,
             SecurityConfigurationProvider configuration,
+            IOptionsMonitor<CookieAuthenticationOptions> cookieOptions,
             ILoggerFactory loggerFactory)
         {
             _next = next;
             _configuration = configuration;
+            _cookieOptions = cookieOptions;
             _corsService = new CorsService(Options.Create(new CorsOptions()), loggerFactory);
         }
 
@@ -220,7 +226,7 @@ namespace uWarden.Security.Middlewares
             return true;
         }
 
-        private static void ApplyResponseHeaders(
+        private void ApplyResponseHeaders(
             HttpContext context,
             SecuritySnapshot snapshot,
             string path)
@@ -228,7 +234,10 @@ namespace uWarden.Security.Middlewares
             var headers = context.Response.Headers;
 
             if (snapshot.CookieRules.Count > 0 && headers.SetCookie.Count > 0 && !BackOfficePaths.Contains(path))
-                headers.SetCookie = CookieRule.Apply(snapshot.CookieRules, headers.SetCookie);
+                headers.SetCookie = CookieRule.Apply(
+                    snapshot.CookieRules,
+                    headers.SetCookie,
+                    _cookieOptions.Get(Constants.Security.BackOfficeAuthenticationType).Cookie.Name);
 
             if (snapshot.CacheRules.Count > 0 && CacheRule.CanApplyTo(context, path))
                 snapshot.CacheRules.FirstOrDefault(x => x.AppliesTo(context, path))?.Apply(context);
