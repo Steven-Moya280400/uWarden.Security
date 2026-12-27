@@ -131,7 +131,7 @@ namespace uWarden.Security.IntegrationTests
             var request = new CertificateRequest("CN=127.0.0.1", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
             using var certificate = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
 
-            return new X509Certificate2(certificate.Export(X509ContentType.Pfx));
+            return X509CertificateLoader.LoadPkcs12(certificate.Export(X509ContentType.Pfx), null);
         }
 
         public async Task<Guid> CreateGroupAsync(params string[] sections)

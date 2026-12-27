@@ -1,5 +1,5 @@
 import { css, customElement, html, nothing, property } from '@umbraco-cms/backoffice/external/lit';
-import type { ManifestWorkspace } from '@umbraco-cms/backoffice/extension-registry';
+import type { ManifestWorkspace } from '@umbraco-cms/backoffice/workspace';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import '../audit/audit-view.element.js';
 import '../route-rules/route-rules-view.element.js';

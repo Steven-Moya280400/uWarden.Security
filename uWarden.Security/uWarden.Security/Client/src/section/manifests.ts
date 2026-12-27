@@ -1,5 +1,3 @@
-import type { ManifestTypes } from '@umbraco-cms/backoffice/extension-registry';
-
 const MENU = 'uWarden.Security.Menu';
 
 const SECTION = 'uWarden.Section.Security';
@@ -16,7 +14,7 @@ const PAGES = [
   { alias: 'audit', name: 'Audit', label: '#uWardenAudit_menu', icon: 'icon-notepad' },
 ];
 
-export const manifests: ManifestTypes[] = [
+export const manifests: UmbExtensionManifest[] = [
   {
     type: 'section',
     alias: SECTION,
@@ -49,7 +47,7 @@ export const manifests: ManifestTypes[] = [
     },
     conditions: [{ alias: 'Umb.Condition.SectionAlias', match: SECTION }],
   },
-  ...PAGES.flatMap(({ alias, name, label, icon }, index): ManifestTypes[] => [
+  ...PAGES.flatMap(({ alias, name, label, icon }, index): UmbExtensionManifest[] => [
     {
       type: 'menuItem',
       alias: `uWarden.Security.MenuItem.${name}`,
