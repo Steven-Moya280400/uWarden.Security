@@ -1,6 +1,4 @@
-<p align="center">
-  <img src="https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v15/main/assets/icon.png" alt="uWarden.Security" width="120" />
-</p>
+![uWarden.Security logo](https://raw.githubusercontent.com/Steven-Moya280400/uWarden.Security/v15/main/assets/icon.png)
 
 # uWarden.Security
 
