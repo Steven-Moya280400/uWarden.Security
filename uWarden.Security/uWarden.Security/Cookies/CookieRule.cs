@@ -64,7 +64,10 @@ namespace uWarden.Security.Cookies
 
                 cookie.Secure |= rule._secure;
                 cookie.HttpOnly |= rule._httpOnly;
-                cookie.SameSite = rule._sameSite ?? cookie.SameSite;
+
+                if (rule._sameSite is { } sameSite && !(sameSite == SameSiteMode.Lax && cookie.SameSite == SameSiteMode.Strict))
+                    cookie.SameSite = sameSite;
+
                 return cookie.ToString();
             }).ToArray();
     }

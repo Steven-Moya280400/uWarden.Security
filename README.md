@@ -51,7 +51,7 @@ Referrer-Policy: strict-origin-when-cross-origin
 Permissions-Policy: camera=(), microphone=(), geolocation=()
 ```
 
-`X-Powered-By` is removed when the application adds it. Everything else is off until you turn it on.
+`X-Powered-By` is removed when the application adds it, but not when [IIS does](#good-to-know). Everything else is off until you turn it on.
 
 ## Redirects and blocks
 
@@ -168,7 +168,7 @@ With these rules, a cookie that the site sends as `cart=42; path=/` reaches the 
 Set-Cookie: cart=42; path=/; secure; samesite=lax; httponly
 ```
 
-Only the first match applies, and `Secure` and `HttpOnly` are never removed from a cookie that already has them.
+Only the first match applies. `Secure` and `HttpOnly` are never removed from a cookie that already has them, and a `SameSite=Lax` rule does not weaken a cookie that is already `Strict`.
 
 ## General
 
@@ -248,7 +248,7 @@ The rules never affect the backoffice, and the package rejects IP restrictions t
 
 - **Backoffice:** the HTTPS redirect, IP restrictions, maximum request size and general security headers also apply to it. The rules, method restrictions and query string filtering do not.
 - **Proxies and CDNs:** if the site is behind one, configure [forwarded headers](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer) in the application. Otherwise, IP restrictions see the address of the proxy, and the HTTPS redirect may loop.
-- **IIS limits:** headers that IIS adds after the application, such as `Server`, cannot be removed from here, and the maximum request size cannot exceed the one in IIS (30 MB by default).
+- **IIS limits:** headers that IIS adds after the application, such as `Server` and `X-Powered-By: ASP.NET`, cannot be removed from here, and the maximum request size cannot exceed the one in IIS (30 MB by default).
 - **Several servers:** changes reach the other servers through Umbraco's own cache refreshers.
 - **If the database fails:** the last known rules stay in use, and the package tries again 30 seconds later.
 - **Uninstalling** the package does not delete its database tables.

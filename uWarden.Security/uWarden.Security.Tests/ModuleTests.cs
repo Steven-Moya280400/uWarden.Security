@@ -198,6 +198,26 @@ namespace uWarden.Security.Tests
             Assert.Equal("InvalidCookieName", new CookieRuleDefinition().Validate(Rule(1, "", true, false, ""))?.Code);
         }
 
+        [Theory]
+        [InlineData("Lax", "strict", "strict")]
+        [InlineData("Lax", "none", "lax")]
+        [InlineData("Lax", null, "lax")]
+        [InlineData("Strict", "lax", "strict")]
+        [InlineData("None", "strict", "none")]
+        [InlineData("", "strict", "strict")]
+        public async Task A_lax_cookie_rule_does_not_weaken_a_strict_cookie(string rule, string? sent, string expected)
+        {
+            var stored = new StoredConfiguration([], [], [])
+            {
+                CookieRules = [new() { Id = Guid.NewGuid(), Enabled = true, NamePattern = "*", Secure = true, SameSite = rule }],
+            };
+
+            var response = await SendAsync(stored, "GET", "/", x =>
+                x.Response.Headers.Append("Set-Cookie", "a=1; path=/; secure" + (sent is null ? "" : $"; samesite={sent}")));
+
+            Assert.Equal($"a=1; path=/; secure; samesite={expected}", response.Headers.GetValues("Set-Cookie").Single());
+        }
+
         [Fact]
         public async Task The_backoffice_is_out_of_reach_of_stored_headers_and_restrictions()
         {
