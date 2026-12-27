@@ -24,10 +24,10 @@ Everything is in a new **Security** section of the backoffice, in English and Sp
 
 ## Install
 
-Add the package to your Umbraco site. `--prerelease` is needed while it is in beta:
+Add the package to your Umbraco site:
 
 ```bash
-dotnet add package uWarden.Security --prerelease
+dotnet add package uWarden.Security
 ```
 
 Run the site, sign in to the backoffice and open the **Security** section. The package registers itself and creates its database tables, so there is nothing to add to `Program.cs`.
