@@ -4,11 +4,11 @@ using uWarden.Security.Models;
 
 namespace uWarden.Security.Migrations
 {
-    public class AddCacheAndCorsColumnsMigration : MigrationBase
+    public class AddCacheAndCorsColumnsMigration : AsyncMigrationBase
     {
         public AddCacheAndCorsColumnsMigration(IMigrationContext context) : base(context) { }
 
-        protected override void Migrate()
+        protected override Task MigrateAsync()
         {
             if (!TableExists(CacheRuleModel.TABLENAME))
                 Create.Table<CacheRuleModel>().Do();
@@ -19,6 +19,8 @@ namespace uWarden.Security.Migrations
             if (!ColumnExists(CorsPolicyModel.TABLENAME, nameof(CorsPolicyModel.ExposedHeaders)))
                 Alter.Table(CorsPolicyModel.TABLENAME).AddColumn(nameof(CorsPolicyModel.ExposedHeaders))
                     .AsCustom(SqlSyntax.GetSpecialDbType(SpecialDbType.NVARCHARMAX)).Nullable().Do();
+
+            return Task.CompletedTask;
         }
     }
 }
