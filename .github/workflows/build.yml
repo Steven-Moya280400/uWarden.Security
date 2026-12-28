@@ -1,0 +1,71 @@
+name: Build
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - v*/main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: uWarden.Security
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read versions
+        id: project
+        run: |
+          project=uWarden.Security/uWarden.Security.csproj
+          echo "dotnet=$(sed -n 's:.*<TargetFramework>net\(.*\)</TargetFramework>.*:\1:p' $project).x" >> "$GITHUB_OUTPUT"
+          echo "package=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' $project)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: ${{ steps.project.outputs.dotnet }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: uWarden.Security/uWarden.Security/Client/package-lock.json
+
+      - name: Build
+        run: dotnet build uWarden.Security.Web -c Release
+
+      - name: Unit tests
+        run: dotnet test uWarden.Security.Tests -c Release
+
+      - name: Integration tests
+        run: dotnet test uWarden.Security.IntegrationTests -c Release
+
+      - name: Pack
+        run: dotnet pack uWarden.Security -c Release -o "$RUNNER_TEMP/package"
+
+      - name: Check package contents
+        run: |
+          unzip -l "$RUNNER_TEMP/package/uWarden.Security.${{ steps.project.outputs.package }}.nupkg" > "$RUNNER_TEMP/contents.txt"
+          grep -q 'staticwebassets/App_Plugins/uWarden.Security/umbraco-package.json' "$RUNNER_TEMP/contents.txt"
+          grep -q 'staticwebassets/App_Plugins/uWarden.Security/uwarden-security.js' "$RUNNER_TEMP/contents.txt"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: uWarden.Security.${{ steps.project.outputs.package }}
+          path: ${{ runner.temp }}/package/*.nupkg
+          if-no-files-found: error
