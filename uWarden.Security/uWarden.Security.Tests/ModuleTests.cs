@@ -160,13 +160,13 @@ namespace uWarden.Security.Tests
         [InlineData("null", false, "InvalidOrigins")]
         [InlineData("", false, "InvalidOrigins")]
         public void Cors_validation(string origins, bool credentials, string? error)
-            => Assert.Equal(error, new CorsPolicyDefinition().Validate(Cors(origins, credentials: credentials))?.Code);
+            => Assert.Equal(error, new CorsPolicyDefinition(Create.Extension()).Validate(Cors(origins, credentials: credentials))?.Code);
 
         [Fact]
         public void Cors_policies_are_cleaned_before_saving()
         {
             var rule = Cors(" https://A.com/ , https://a.com", methods: "get, Put");
-            new CorsPolicyDefinition().Normalize(rule);
+            new CorsPolicyDefinition(Create.Extension()).Normalize(rule);
 
             Assert.Equal(("https://a.com", "GET,PUT", true), (rule.Origins, rule.Methods, rule.IsDefault));
         }
@@ -194,8 +194,8 @@ namespace uWarden.Security.Tests
             cookies = (await SendAsync(stored, "GET", "/umbraco/login", Respond)).Headers.GetValues("Set-Cookie").ToArray();
             Assert.Equal("other=a%20b; secure; samesite=lax", cookies[1]);
 
-            Assert.Equal("SameSiteNoneNeedsSecure", new CookieRuleDefinition().Validate(Rule(1, "a", false, false, "None"))?.Code);
-            Assert.Equal("InvalidCookieName", new CookieRuleDefinition().Validate(Rule(1, "", true, false, ""))?.Code);
+            Assert.Equal("SameSiteNoneNeedsSecure", new CookieRuleDefinition(Create.Extension()).Validate(Rule(1, "a", false, false, "None"))?.Code);
+            Assert.Equal("InvalidCookieName", new CookieRuleDefinition(Create.Extension()).Validate(Rule(1, "", true, false, ""))?.Code);
         }
 
         [Theory]
@@ -272,7 +272,7 @@ namespace uWarden.Security.Tests
         public void Header_validation(string name, string mode, string value, string path, string? error)
         {
             var rule = new HeaderRuleModel { HeaderName = name, Mode = mode, Value = value, PathPattern = path };
-            var definition = new HeaderRuleDefinition();
+            var definition = new HeaderRuleDefinition(Create.Extension());
             definition.Normalize(rule);
 
             Assert.Equal(error, definition.Validate(rule)?.Code);
@@ -285,7 +285,7 @@ namespace uWarden.Security.Tests
         [InlineData("NoStore", null, null)]
         [InlineData("1", 60, "InvalidAction")]
         public void Cache_validation(string mode, int? maxAge, string? error)
-            => Assert.Equal(error, new CacheRuleDefinition().Validate(Cache(1, mode, maxAge: maxAge))?.Code);
+            => Assert.Equal(error, new CacheRuleDefinition(Create.Extension()).Validate(Cache(1, mode, maxAge: maxAge))?.Code);
 
         private static string? ValidateSettings(SecurityMiddlewareOptions original, Action<SecurityMiddlewareOptions> change, string ip = "10.0.0.1", bool https = true)
         {

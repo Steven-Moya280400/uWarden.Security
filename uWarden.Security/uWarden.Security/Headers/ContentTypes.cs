@@ -1,5 +1,5 @@
+using uCommons.Core.Rules;
 using uWarden.Security.Configuration;
-using uWarden.Security.Rules;
 
 namespace uWarden.Security.Headers
 {

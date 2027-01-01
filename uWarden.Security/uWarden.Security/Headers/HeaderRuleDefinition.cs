@@ -1,9 +1,11 @@
+using uCommons.Core.Extensions;
+using uCommons.Core.Rules;
 using uWarden.Security.Models;
 using uWarden.Security.Rules;
 
 namespace uWarden.Security.Headers
 {
-    internal sealed class HeaderRuleDefinition : IRuleDefinition<HeaderRuleModel>
+    internal sealed class HeaderRuleDefinition(SecurityExtension extension) : IRuleDefinition<HeaderRuleModel>
     {
         private static readonly string[] ReservedNames =
         [
@@ -17,12 +19,13 @@ namespace uWarden.Security.Headers
         public static bool IsNeededByBackOffice(string name)
             => NeededByBackOffice.Contains(name, StringComparer.OrdinalIgnoreCase);
 
+        public ExtensionDefinition Extension => extension;
+
         public string ModuleAlias => "Headers";
 
         public string TableName => HeaderRuleModel.TABLENAME;
 
-        public IEnumerable<HeaderRuleModel> Sort(IEnumerable<HeaderRuleModel> rules)
-            => rules.OrderBy(x => x.SortOrder).ThenBy(x => x.Id);
+        public IEnumerable<HeaderRuleModel> Sort(IEnumerable<HeaderRuleModel> rules) => RuleOrder.Sort(rules);
 
         public void Normalize(HeaderRuleModel rule)
         {

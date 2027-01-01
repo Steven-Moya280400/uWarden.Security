@@ -1,16 +1,22 @@
+using uCommons.Core.Extensions;
+using uCommons.Core.Rules;
 using uWarden.Security.Headers;
 using uWarden.Security.Models;
 using uWarden.Security.Rules;
 
 namespace uWarden.Security.Cors
 {
-    internal sealed class CorsPolicyDefinition : IRuleDefinition<CorsPolicyModel>
+    internal sealed class CorsPolicyDefinition(SecurityExtension extension) : IRuleDefinition<CorsPolicyModel>
     {
+        public ExtensionDefinition Extension => extension;
+
         public string ModuleAlias => "Cors";
 
         public string TableName => CorsPolicyModel.TABLENAME;
 
-        public IEnumerable<CorsPolicyModel> Sort(IEnumerable<CorsPolicyModel> rules)
+        public IEnumerable<CorsPolicyModel> Sort(IEnumerable<CorsPolicyModel> rules) => MostSpecificFirst(rules);
+
+        public static IEnumerable<CorsPolicyModel> MostSpecificFirst(IEnumerable<CorsPolicyModel> rules)
             => rules
                 .OrderByDescending(x => (x.PathPattern ?? string.Empty).Replace("*", string.Empty).Length)
                 .ThenBy(x => string.IsNullOrEmpty(x.PathPattern))

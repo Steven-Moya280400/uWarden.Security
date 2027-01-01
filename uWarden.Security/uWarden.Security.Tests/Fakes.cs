@@ -52,5 +52,7 @@ namespace uWarden.Security.Tests
 
         public static SecurityConfigurationProvider Provider(FakeStore store, FakeOptions? options = null, TimeProvider? time = null)
             => new(store, Factory(), options ?? new FakeOptions(new()), NullLogger<SecurityConfigurationProvider>.Instance, time ?? TimeProvider.System);
+
+        public static SecurityExtension Extension() => new(Provider(new FakeStore()));
     }
 }

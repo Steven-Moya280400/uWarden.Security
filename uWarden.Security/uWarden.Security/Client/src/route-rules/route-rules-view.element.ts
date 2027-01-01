@@ -1,8 +1,8 @@
+import { commonTerm, errorText, toFieldError } from '@ucommons/core';
 import { css, customElement, html, nothing, repeat, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbLitElement } from '@umbraco-cms/backoffice/lit-element';
 import { UMB_MODAL_MANAGER_CONTEXT, umbConfirmModal } from '@umbraco-cms/backoffice/modal';
 import { UMB_NOTIFICATION_CONTEXT } from '@umbraco-cms/backoffice/notification';
-import { ApiError } from '../shared/api.js';
 import { RouteRuleApi, type RouteRule } from './route-rule.api.js';
 import { ROUTE_RULE_MODAL } from './route-rule-modal.token.js';
 
@@ -19,6 +19,10 @@ export class UWardenRouteRulesViewElement extends UmbLitElement {
   readonly #api = new RouteRuleApi(this);
   #filterTimer?: number;
   #lastLoad = 0;
+
+  #term(key: string, ...args: string[]) {
+    return commonTerm(this, 'uWarden', key, ...args);
+  }
 
   override connectedCallback() {
     super.connectedCallback();
@@ -73,7 +77,7 @@ export class UWardenRouteRulesViewElement extends UmbLitElement {
       return;
     }
 
-    await this.#notify('positive', 'saved');
+    await this.#notify('positive', this.#term('saved'));
     await this.#load();
   }
 
@@ -93,10 +97,10 @@ export class UWardenRouteRulesViewElement extends UmbLitElement {
   async #delete(rule: RouteRule) {
     try {
       await umbConfirmModal(this, {
-        headline: this.localize.term('uWarden_deleteHeadline'),
-        content: this.localize.term('uWarden_deleteContent', rule.name),
+        headline: this.#term('deleteHeadline'),
+        content: this.#term('deleteContent', rule.name),
         color: 'danger',
-        confirmLabel: this.localize.term('uWarden_delete'),
+        confirmLabel: this.#term('delete'),
       });
     } catch {
       return;
@@ -104,7 +108,7 @@ export class UWardenRouteRulesViewElement extends UmbLitElement {
 
     try {
       await this.#api.delete(rule.id);
-      await this.#notify('positive', 'deleted');
+      await this.#notify('positive', this.#term('deleted'));
     } catch (error) {
       await this.#notifyError(error);
     }
@@ -113,13 +117,12 @@ export class UWardenRouteRulesViewElement extends UmbLitElement {
   }
 
   #notifyError(error: unknown) {
-    const status = error instanceof ApiError ? error.operationStatus : undefined;
-    return this.#notify('danger', status ? `error${status}` : 'errorUnknown');
+    return this.#notify('danger', errorText(this, 'uWarden', toFieldError(error).code));
   }
 
-  async #notify(color: 'positive' | 'danger', key: string) {
+  async #notify(color: 'positive' | 'danger', message: string) {
     const notifications = await this.getContext(UMB_NOTIFICATION_CONTEXT);
-    notifications!.peek(color, { data: { message: this.localize.term(`uWarden_${key}`) } });
+    notifications!.peek(color, { data: { message } });
   }
 
   override render() {
@@ -136,7 +139,7 @@ export class UWardenRouteRulesViewElement extends UmbLitElement {
           <uui-button
             look="primary"
             color="positive"
-            label=${this.localize.term('uWarden_create')}
+            label=${this.#term('create')}
             @click=${() => this.#edit()}></uui-button>
         </div>
         ${this.#renderContent()}
@@ -149,10 +152,10 @@ export class UWardenRouteRulesViewElement extends UmbLitElement {
 
     if (this._status === 'failed') {
       return html`
-        <p role="alert">${this.localize.term('uWarden_loadFailed')}</p>
+        <p role="alert">${this.#term('loadFailed')}</p>
         <uui-button
           look="secondary"
-          label=${this.localize.term('uWarden_retry')}
+          label=${this.#term('retry')}
           @click=${() => this.#load()}></uui-button>
       `;
     }
@@ -212,13 +215,13 @@ export class UWardenRouteRulesViewElement extends UmbLitElement {
             <uui-button
               look="secondary"
               compact
-              label=${this.localize.term('uWarden_edit')}
+              label=${this.#term('edit')}
               @click=${() => this.#edit(rule)}></uui-button>
             <uui-button
               look="secondary"
               color="danger"
               compact
-              label=${this.localize.term('uWarden_delete')}
+              label=${this.#term('delete')}
               @click=${() => this.#delete(rule)}></uui-button>
           </div>
         </uui-table-cell>

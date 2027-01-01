@@ -1,13 +1,13 @@
 ﻿using NPoco;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
-using uWarden.Security.Models.Entities;
+using uCommons.Core.Entities;
 
 namespace uWarden.Security.Models
 {
     [TableName(TABLENAME)]
     [PrimaryKey("Id", AutoIncrement = false)]
     [ExplicitColumns]
-    public class CookieRuleModel : SecurityUpdatedEntity, IVersionedEntity, ISortedEntity
+    public class CookieRuleModel : UpdatedEntity, IVersionedEntity, ISortedEntity
     {
         public const string TABLENAME = "uWardenSecurityCookieRule";
 

@@ -1,9 +1,10 @@
 ﻿using Umbraco.Cms.Infrastructure.Migrations;
+using uCommons.Core.Migrations;
 using uWarden.Security.Models;
 
 namespace uWarden.Security.Migrations
 {
-    public class CreateTablesMigration : AsyncMigrationBase
+    public class CreateTablesMigration : ExtensionMigrationBase
     {
         public CreateTablesMigration(IMigrationContext context) : base(context) { }
 
@@ -16,17 +17,9 @@ namespace uWarden.Security.Migrations
             CreateTable<CorsPolicyModel>(CorsPolicyModel.TABLENAME);
             CreateTable<CspReportModel>(CspReportModel.TABLENAME);
             CreateTable<EventModel>(EventModel.TABLENAME);
-            CreateTable<AuditModel>(AuditModel.TABLENAME);
+            CreateAuditTable(SecurityExtension.AuditTable);
 
             return Task.CompletedTask;
-        }
-
-        private void CreateTable<TModel>(string tableName)
-        {
-            if (!TableExists(tableName))
-            {
-                Create.Table<TModel>().Do();
-            }
         }
     }
 }

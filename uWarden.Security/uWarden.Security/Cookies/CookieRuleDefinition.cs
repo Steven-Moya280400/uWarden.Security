@@ -1,16 +1,19 @@
+using uCommons.Core.Extensions;
+using uCommons.Core.Rules;
 using uWarden.Security.Models;
 using uWarden.Security.Rules;
 
 namespace uWarden.Security.Cookies
 {
-    internal sealed class CookieRuleDefinition : IRuleDefinition<CookieRuleModel>
+    internal sealed class CookieRuleDefinition(SecurityExtension extension) : IRuleDefinition<CookieRuleModel>
     {
+        public ExtensionDefinition Extension => extension;
+
         public string ModuleAlias => "Cookies";
 
         public string TableName => CookieRuleModel.TABLENAME;
 
-        public IEnumerable<CookieRuleModel> Sort(IEnumerable<CookieRuleModel> rules)
-            => rules.OrderBy(x => x.SortOrder).ThenBy(x => x.Id);
+        public IEnumerable<CookieRuleModel> Sort(IEnumerable<CookieRuleModel> rules) => RuleOrder.Sort(rules);
 
         public void Normalize(CookieRuleModel rule)
         {

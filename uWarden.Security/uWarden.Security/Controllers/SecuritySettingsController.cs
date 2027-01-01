@@ -2,12 +2,16 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Web.Common.Routing;
+using uCommons.Core.Authorization;
+using uCommons.Core.Controllers;
+using uWarden.Security.Authorization;
 using uWarden.Security.Settings;
 
 namespace uWarden.Security.Controllers
 {
+    [ExtensionSection(SecuritySection.Alias)]
     [BackOfficeRoute("uwarden-security/api/v1/settings")]
-    public class SecuritySettingsController : SecurityControllerBase
+    public class SecuritySettingsController : ExtensionControllerBase
     {
         private readonly ISecuritySettingsService _service;
 

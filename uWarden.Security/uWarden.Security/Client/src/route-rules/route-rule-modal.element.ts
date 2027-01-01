@@ -1,7 +1,7 @@
-import { css, customElement, html, nothing, state } from '@umbraco-cms/backoffice/external/lit';
+import { commonTerm, errorText, fieldStyles, toFieldError } from '@ucommons/core';
+import { customElement, html, nothing, state } from '@umbraco-cms/backoffice/external/lit';
 import { UmbModalBaseElement } from '@umbraco-cms/backoffice/modal';
-import { ApiError } from '../shared/api.js';
-import { METHODS } from '../shared/fields.js';
+import { METHODS } from '../shared/methods.js';
 import { RouteRuleApi, type RouteRuleAction, type RouteRuleDraft } from './route-rule.api.js';
 import type { RouteRuleModalData } from './route-rule-modal.token.js';
 
@@ -74,7 +74,7 @@ export class UWardenRouteRuleModalElement extends UmbModalBaseElement<RouteRuleM
       await (id ? this.#api.update(id, this._rule) : this.#api.create(this._rule));
       this._submitModal();
     } catch (error) {
-      this._error = (error instanceof ApiError && error.operationStatus) || 'Unknown';
+      this._error = toFieldError(error).code;
     } finally {
       this._saving = false;
     }
@@ -90,7 +90,7 @@ export class UWardenRouteRuleModalElement extends UmbModalBaseElement<RouteRuleM
       <umb-body-layout headline=${this.localize.term(this.data?.rule ? 'uWarden_editHeadline' : 'uWarden_create')}>
         <uui-box>
           ${this._error && !ERROR_FIELDS[this._error]
-            ? html`<p class="error" role="alert">${this.localize.term(`uWarden_error${this._error}`)}</p>`
+            ? html`<p class="error" role="alert">${errorText(this, 'uWarden', this._error)}</p>`
             : nothing}
           ${this.#renderField(
             'name',
@@ -150,7 +150,7 @@ export class UWardenRouteRuleModalElement extends UmbModalBaseElement<RouteRuleM
           )}
           ${this.#renderField(
             'methods',
-            html`<div id="methods">
+            html`<div id="methods" class="checkboxes">
               ${METHODS.map(
                 (x) => html`<uui-checkbox
                   label=${x}
@@ -186,12 +186,12 @@ export class UWardenRouteRuleModalElement extends UmbModalBaseElement<RouteRuleM
         <div slot="actions">
           <uui-button
             look="secondary"
-            label=${this.localize.term('uWarden_cancel')}
+            label=${commonTerm(this, 'uWarden', 'cancel')}
             @click=${() => this._rejectModal()}></uui-button>
           <uui-button
             look="primary"
             color="positive"
-            label=${this.localize.term('uWarden_save')}
+            label=${commonTerm(this, 'uWarden', 'save')}
             .state=${this._saving ? 'waiting' : undefined}
             @click=${this.#save}></uui-button>
         </div>
@@ -205,34 +205,13 @@ export class UWardenRouteRuleModalElement extends UmbModalBaseElement<RouteRuleM
         <uui-label for=${name}>${this.localize.term(`uWarden_${name}`)}</uui-label>
         ${FIELDS_WITH_HELP.includes(name) ? html`<small>${this.localize.term(`uWarden_${name}Help`)}</small>` : nothing} ${input}
         ${this._error && ERROR_FIELDS[this._error] === name
-          ? html`<span class="error" role="alert">${this.localize.term(`uWarden_error${this._error}`)}</span>`
+          ? html`<span class="error" role="alert">${errorText(this, 'uWarden', this._error)}</span>`
           : nothing}
       </div>
     `;
   }
 
-  static override styles = css`
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: var(--uui-size-space-2);
-      margin-bottom: var(--uui-size-space-6);
-    }
-
-    .field uui-toggle {
-      align-self: flex-start;
-    }
-
-    #methods {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--uui-size-space-4);
-    }
-
-    .error {
-      color: var(--uui-color-danger-standalone, var(--uui-color-danger));
-    }
-  `;
+  static override styles = fieldStyles;
 }
 
 export default UWardenRouteRuleModalElement;

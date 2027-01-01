@@ -1,11 +1,11 @@
 using Microsoft.Extensions.Options;
 using NPoco;
 using Umbraco.Cms.Infrastructure.Scoping;
-using uWarden.Security.Auditing;
+using uCommons.Core.Auditing;
+using uCommons.Core.Caching;
+using uCommons.Core.Rules;
 using uWarden.Security.Configuration;
-using uWarden.Security.Migrations;
 using uWarden.Security.Models;
-using uWarden.Security.Rules;
 
 namespace uWarden.Security.Settings
 {
@@ -16,20 +16,23 @@ namespace uWarden.Security.Settings
         private readonly IScopeProvider _scopeProvider;
         private readonly SecuritySnapshotFactory _factory;
         private readonly IOptionsMonitor<SecurityMiddlewareOptions> _options;
-        private readonly ISecurityConfigurationRefresher _refresher;
+        private readonly IExtensionRefresher _refresher;
+        private readonly SecurityExtension _extension;
         private readonly TimeProvider _timeProvider;
 
         public SecuritySettingsService(
             IScopeProvider scopeProvider,
             SecuritySnapshotFactory factory,
             IOptionsMonitor<SecurityMiddlewareOptions> options,
-            ISecurityConfigurationRefresher refresher,
+            IExtensionRefresher refresher,
+            SecurityExtension extension,
             TimeProvider timeProvider)
         {
             _scopeProvider = scopeProvider;
             _factory = factory;
             _options = options;
             _refresher = refresher;
+            _extension = extension;
             _timeProvider = timeProvider;
         }
 
@@ -50,7 +53,7 @@ namespace uWarden.Security.Settings
 
             using (var scope = _scopeProvider.CreateScope())
             {
-                scope.EagerWriteLock(AddLockMigration.LockId);
+                scope.EagerWriteLock(_extension.LockId);
                 var rows = await FetchAsync(scope.Database);
                 var row = rows.FirstOrDefault(x => x.ModuleAlias == ModuleAlias);
 
@@ -93,14 +96,14 @@ namespace uWarden.Security.Settings
                 }
 
                 await AuditLog.AddAsync(
-                    scope.Database, ModuleAlias, updated.Id, _factory.MergeSettings(_options.CurrentValue, rows), snapshot.Options,
+                    scope.Database, _extension, ModuleAlias, updated.Id, _factory.MergeSettings(_options.CurrentValue, rows), snapshot.Options,
                     caller.UserKey, updated.UpdatedUtc, onlyDifferences: true);
 
                 saved = new SecuritySettings(snapshot.Options, updated.Version);
                 scope.Complete();
             }
 
-            _refresher.RefreshAllServers();
+            _refresher.RefreshAllServers(_extension);
             return new SettingsResult(saved);
         }
 
