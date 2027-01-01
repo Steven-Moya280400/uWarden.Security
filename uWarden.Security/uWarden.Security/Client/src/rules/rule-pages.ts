@@ -1,65 +1,42 @@
-import type { Field, Values } from '../shared/fields.js';
+import type { Column, Field, Page, RulesModule, Values } from '@ucommons/core';
+import { API } from '../shared/api.js';
+import { METHODS } from '../shared/methods.js';
 
-export interface Rule extends Values {
-  id: string;
-  enabled: boolean;
-  version: number;
-}
+const SORT_ORDER: Field = { name: 'sortOrder', type: 'number', help: true, empty: 0 };
+const ENABLED: Field = { name: 'enabled', type: 'toggle' };
+const NAME: Field = { name: 'name', type: 'text' };
+const PATH: Field = { name: 'pathPattern', type: 'text', help: true, placeholder: '/blog/*' };
+const CONTENT_TYPE: Field = { name: 'contentTypePattern', type: 'text', help: true, placeholder: 'text/html' };
 
-export type RuleDraft = Omit<Rule, 'id'>;
-
-export interface Cell {
-  text?: string;
-  code?: string;
-  term?: string;
-}
-
-export interface RuleModule {
-  alias: string;
-  path: string;
-  section: string;
-  title: (rule: Rule) => string;
-  columns: { term: string; cell: (rule: Rule) => Cell }[];
-  fields: Field[];
-  defaults: RuleDraft;
-}
-
-const SORT_ORDER: Field = { name: 'sortOrder', type: 'number', help: true, section: 'uWarden', empty: 0 };
-const ENABLED: Field = { name: 'enabled', type: 'toggle', section: 'uWarden' };
-const NAME: Field = { name: 'name', type: 'text', section: 'uWarden' };
-const PATH: Field = { name: 'pathPattern', type: 'text', help: true, section: 'uWarden', placeholder: '/blog/*' };
-const CONTENT_TYPE: Field = {
+const pathColumn: Column = {
+  name: 'pathPattern',
+  cell: (rule) => (rule.pathPattern ? { code: rule.pathPattern as string } : { term: 'uWarden_wholeSite' }),
+};
+const contentTypeColumn: Column = {
   name: 'contentTypePattern',
-  type: 'text',
-  help: true,
-  section: 'uWarden',
-  placeholder: 'text/html',
-};
-
-const orderColumn = { term: 'uWarden_order', cell: (rule: Rule) => ({ text: `${rule.sortOrder}` }) };
-const nameColumn = { term: 'uWarden_name', cell: (rule: Rule) => ({ text: rule.name as string }) };
-const pathColumn = {
-  term: 'uWarden_pathPattern',
-  cell: (rule: Rule) => (rule.pathPattern ? { code: rule.pathPattern as string } : { term: 'uWarden_wholeSite' }),
-};
-const contentTypeColumn = {
-  term: 'uWarden_contentTypePattern',
-  cell: (rule: Rule) => (rule.contentTypePattern ? { code: rule.contentTypePattern as string } : { text: '—' }),
+  cell: (rule) => (rule.contentTypePattern ? { code: rule.contentTypePattern as string } : { text: '—' }),
 };
 
 const isStored = (values: Values) => values.mode === 'Public' || values.mode === 'Private';
 
-export const RULE_MODULES: RuleModule[] = [
-  {
-    alias: 'headers',
+const toPage = (alias: string, icon: string, rules: Omit<RulesModule, 'api' | 'terms' | 'toggle'>): Page => ({
+  alias,
+  icon,
+  label: `#${rules.section}_menu`,
+  headline: `#${rules.section}_headline`,
+  rules: { ...rules, api: API, terms: 'uWarden', toggle: 'enabled' },
+});
+
+export const RULE_PAGES: Page[] = [
+  toPage('headers', 'icon-tags', {
     path: 'header-rules',
     section: 'uWardenHeaders',
     title: (rule) => rule.headerName as string,
     columns: [
-      orderColumn,
-      { term: 'uWardenHeaders_headerName', cell: (rule) => ({ code: rule.headerName as string }) },
-      { term: 'uWardenHeaders_mode', cell: (rule) => ({ term: `uWardenHeaders_mode${rule.mode}` }) },
-      { term: 'uWardenHeaders_value', cell: (rule) => (rule.value ? { code: rule.value as string } : { text: '—' }) },
+      'sortOrder',
+      { name: 'headerName', cell: (rule) => ({ code: rule.headerName as string }) },
+      { name: 'mode', cell: (rule) => ({ term: `uWardenHeaders_mode${rule.mode}` }) },
+      { name: 'value', cell: (rule) => (rule.value ? { code: rule.value as string } : { text: '—' }) },
       pathColumn,
     ],
     fields: [
@@ -73,7 +50,6 @@ export const RULE_MODULES: RuleModule[] = [
     ],
     defaults: {
       enabled: true,
-      version: 0,
       sortOrder: 0,
       headerName: '',
       mode: 'Set',
@@ -81,22 +57,18 @@ export const RULE_MODULES: RuleModule[] = [
       pathPattern: '',
       contentTypePattern: '',
     },
-  },
-  {
-    alias: 'cache',
+  }),
+  toPage('cache', 'icon-time', {
     path: 'cache-rules',
     section: 'uWardenCache',
     title: (rule) => rule.name as string,
     columns: [
-      orderColumn,
-      nameColumn,
+      'sortOrder',
+      'name',
       pathColumn,
       contentTypeColumn,
-      { term: 'uWardenCache_mode', cell: (rule) => ({ term: `uWardenCache_mode${rule.mode}` }) },
-      {
-        term: 'uWardenCache_maxAgeSeconds',
-        cell: (rule) => ({ text: rule.maxAgeSeconds == null ? '—' : `${rule.maxAgeSeconds}` }),
-      },
+      { name: 'mode', cell: (rule) => ({ term: `uWardenCache_mode${rule.mode}` }) },
+      'maxAgeSeconds',
     ],
     fields: [
       NAME,
@@ -110,7 +82,6 @@ export const RULE_MODULES: RuleModule[] = [
     ],
     defaults: {
       enabled: true,
-      version: 0,
       sortOrder: 0,
       name: '',
       pathPattern: '',
@@ -119,18 +90,17 @@ export const RULE_MODULES: RuleModule[] = [
       maxAgeSeconds: 3600,
       immutable: false,
     },
-  },
-  {
-    alias: 'cors',
+  }),
+  toPage('cors', 'icon-globe', {
     path: 'cors-policies',
     section: 'uWardenCors',
     title: (rule) => rule.name as string,
     columns: [
-      nameColumn,
+      'name',
       pathColumn,
-      { term: 'uWardenCors_origins', cell: (rule) => ({ code: (rule.origins as string[]).join(', ') }) },
+      { name: 'origins', cell: (rule) => ({ code: (rule.origins as string[]).join(', ') }) },
       {
-        term: 'uWardenCors_methods',
+        name: 'methods',
         cell: (rule) => {
           const methods = rule.methods as string[];
           return methods.length ? { text: methods.join(', ') } : { term: 'uWardenCors_all' };
@@ -141,7 +111,7 @@ export const RULE_MODULES: RuleModule[] = [
       NAME,
       { name: 'origins', type: 'list', help: true, placeholder: 'https://app.example.com' },
       { ...PATH, placeholder: '/umbraco/delivery/*' },
-      { name: 'methods', type: 'methods', help: true },
+      { name: 'methods', type: 'checkboxes', options: METHODS, literal: true, help: true },
       { name: 'headers', type: 'list', help: true, placeholder: 'Content-Type' },
       { name: 'exposedHeaders', type: 'list', help: true },
       { name: 'allowCredentials', type: 'toggle', help: true },
@@ -150,7 +120,6 @@ export const RULE_MODULES: RuleModule[] = [
     ],
     defaults: {
       enabled: true,
-      version: 0,
       name: '',
       pathPattern: '',
       origins: [],
@@ -160,17 +129,16 @@ export const RULE_MODULES: RuleModule[] = [
       allowCredentials: false,
       maxAgeSeconds: null,
     },
-  },
-  {
-    alias: 'cookies',
+  }),
+  toPage('cookies', 'icon-fingerprint', {
     path: 'cookie-rules',
     section: 'uWardenCookies',
     title: (rule) => rule.namePattern as string,
     columns: [
-      orderColumn,
-      { term: 'uWardenCookies_namePattern', cell: (rule) => ({ code: rule.namePattern as string }) },
+      'sortOrder',
+      { name: 'namePattern', cell: (rule) => ({ code: rule.namePattern as string }) },
       {
-        term: 'uWardenCookies_protections',
+        name: 'protections',
         cell: (rule) => ({
           text:
             [rule.secure && 'Secure', rule.httpOnly && 'HttpOnly', rule.sameSite && `SameSite=${rule.sameSite}`]
@@ -189,14 +157,11 @@ export const RULE_MODULES: RuleModule[] = [
     ],
     defaults: {
       enabled: true,
-      version: 0,
       sortOrder: 0,
       namePattern: '',
       secure: true,
       httpOnly: false,
       sameSite: '',
     },
-  },
+  }),
 ];
-
-export const getRuleModule = (alias: string) => RULE_MODULES.find((x) => x.alias === alias)!;

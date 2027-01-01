@@ -1,5 +1,5 @@
 using System.Net;
-using uWarden.Security.Rules;
+using uCommons.Core.Rules;
 
 namespace uWarden.Security.Settings
 {

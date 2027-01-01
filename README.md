@@ -30,6 +30,8 @@ dotnet add package uWarden.Security
 
 Run the site, sign in to the backoffice and open the **Security** section. The package registers itself and creates its database tables, so there is nothing to add to `Program.cs`.
 
+It installs [uCommons.Core](https://www.nuget.org/packages/uCommons.Core) with it, the common base of its rules, history and backoffice pages.
+
 Administrators get access automatically. To give it to someone else, add the **Security** section to their group in **Users > User groups**. Do it with care: whoever has the section can redirect or block any page of the site.
 
 The uWarden.Security major version matches the Umbraco major version:

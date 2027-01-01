@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http;
+using uCommons.Core.Rules;
 using uWarden.Security.Configuration;
 
 namespace uWarden.Security.Rules

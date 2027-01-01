@@ -10,6 +10,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Umbraco.Cms.Web.Common.Routing;
 using Umbraco.Cms.Web.Website.Controllers;
+using uCommons.Core.Authorization;
+using uCommons.Core.Controllers;
 using uWarden.Security.Authorization;
 using uWarden.Security.Controllers;
 using Xunit;
@@ -30,14 +32,15 @@ namespace uWarden.Security.IntegrationTests
         [Fact]
         public void No_controller_is_public()
         {
-            var controllers = typeof(SecurityControllerBase).Assembly.GetTypes()
+            var controllers = typeof(AuditController).Assembly.GetTypes()
                 .Where(x => x is { IsAbstract: false } && (typeof(ControllerBase).IsAssignableFrom(x) || x.Name.EndsWith("Controller"))).ToList();
 
             Assert.NotEmpty(controllers);
             Assert.All(controllers, x =>
             {
-                Assert.True(typeof(SecurityControllerBase).IsAssignableFrom(x), $"{x.Name} does not inherit the permissions");
+                Assert.True(typeof(ExtensionControllerBase).IsAssignableFrom(x), $"{x.Name} does not inherit the permissions");
                 Assert.False(typeof(SurfaceController).IsAssignableFrom(x), $"{x.Name} is a surface controller");
+                Assert.Equal(Section, x.GetCustomAttribute<ExtensionSectionAttribute>()?.Alias);
                 Assert.NotNull(x.GetCustomAttribute<BackOfficeRouteAttribute>());
                 Assert.DoesNotContain(x.GetMembers().Append(x), m => m.GetCustomAttributes(true).OfType<IAllowAnonymous>().Any());
             });
@@ -53,7 +56,8 @@ namespace uWarden.Security.IntegrationTests
             {
                 Assert.StartsWith(UmbracoSite.Api, x.Path);
                 Assert.Null(x.Endpoint.Metadata.GetMetadata<IAllowAnonymous>());
-                Assert.Contains(x.Endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), y => y.Policy == SecuritySection.Policy);
+                Assert.Contains(x.Endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>(), y => y.Policy == ExtensionSectionAttribute.Policy);
+                Assert.Equal(Section, x.Endpoint.Metadata.GetMetadata<ExtensionSectionAttribute>()?.Alias);
             });
         }
 

@@ -1,11 +1,15 @@
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Web.Common.Routing;
+using uCommons.Core.Authorization;
+using uCommons.Core.Controllers;
+using uCommons.Core.Rules;
+using uWarden.Security.Authorization;
 using uWarden.Security.Headers;
 using uWarden.Security.Models;
-using uWarden.Security.Rules;
 
 namespace uWarden.Security.Controllers
 {
+    [ExtensionSection(SecuritySection.Alias)]
     [BackOfficeRoute("uwarden-security/api/v1/header-rules")]
     public class HeaderRulesController(IRuleService<HeaderRuleModel> service, IBackOfficeSecurityAccessor securityAccessor)
         : RulesControllerBase<HeaderRuleModel, HeaderRuleApiModel>(service, securityAccessor)
@@ -33,6 +37,7 @@ namespace uWarden.Security.Controllers
         };
     }
 
+    [ExtensionSection(SecuritySection.Alias)]
     [BackOfficeRoute("uwarden-security/api/v1/cache-rules")]
     public class CacheRulesController(IRuleService<CacheRuleModel> service, IBackOfficeSecurityAccessor securityAccessor)
         : RulesControllerBase<CacheRuleModel, CacheRuleApiModel>(service, securityAccessor)
@@ -62,6 +67,7 @@ namespace uWarden.Security.Controllers
         };
     }
 
+    [ExtensionSection(SecuritySection.Alias)]
     [BackOfficeRoute("uwarden-security/api/v1/cors-policies")]
     public class CorsPoliciesController(IRuleService<CorsPolicyModel> service, IBackOfficeSecurityAccessor securityAccessor)
         : RulesControllerBase<CorsPolicyModel, CorsPolicyApiModel>(service, securityAccessor)
@@ -93,6 +99,7 @@ namespace uWarden.Security.Controllers
         };
     }
 
+    [ExtensionSection(SecuritySection.Alias)]
     [BackOfficeRoute("uwarden-security/api/v1/cookie-rules")]
     public class CookieRulesController(IRuleService<CookieRuleModel> service, IBackOfficeSecurityAccessor securityAccessor)
         : RulesControllerBase<CookieRuleModel, CookieRuleApiModel>(service, securityAccessor)

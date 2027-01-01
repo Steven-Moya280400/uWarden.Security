@@ -1,6 +1,6 @@
+using uCommons.Core.Rules;
 using uWarden.Security.Configuration;
 using uWarden.Security.Models;
-using uWarden.Security.Rules;
 using SetCookie = Microsoft.Net.Http.Headers.SetCookieHeaderValue;
 using SameSiteMode = Microsoft.Net.Http.Headers.SameSiteMode;
 

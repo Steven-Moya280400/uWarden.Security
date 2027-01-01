@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Http;
 using uWarden.Security.Models;
+using uWarden.Security.Rules;
 
 namespace uWarden.Security.Routing
 {
@@ -41,7 +42,7 @@ namespace uWarden.Security.Routing
 
         private static bool Loops(RouteRule compiled, RouteRuleModel rule, IEnumerable<RouteRuleModel> others)
         {
-            var rules = new RouteRuleSet(RouteRuleOrder.Sort(others.Append(rule).Where(x => x.Enabled))
+            var rules = new RouteRuleSet(RuleOrder.Sort(others.Append(rule).Where(x => x.Enabled))
                 .Select(x => RouteRule.TryCreate(x, out var other) == RouteRuleOperationStatus.Success ? other : null)
                 .OfType<RouteRule>());
 

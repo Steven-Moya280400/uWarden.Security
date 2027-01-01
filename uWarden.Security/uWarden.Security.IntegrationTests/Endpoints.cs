@@ -15,7 +15,7 @@ namespace uWarden.Security.IntegrationTests
         public static IReadOnlyList<PackageEndpoint> Of(UmbracoSite site, Guid id)
             => site.Services.GetRequiredService<IEnumerable<EndpointDataSource>>()
                 .SelectMany(x => x.Endpoints).OfType<RouteEndpoint>()
-                .Where(x => x.Metadata.GetMetadata<ControllerActionDescriptor>()?.ControllerTypeInfo.Assembly == typeof(SecurityControllerBase).Assembly)
+                .Where(x => x.Metadata.GetMetadata<ControllerActionDescriptor>()?.ControllerTypeInfo.Assembly == typeof(AuditController).Assembly)
                 .SelectMany(x => (x.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? ["GET"]).Select(method => new PackageEndpoint(
                     method, "/" + x.RoutePattern.RawText!.TrimStart('/').Replace("{id:guid}", id.ToString()), x)))
                 .Distinct().ToList();

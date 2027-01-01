@@ -5,6 +5,7 @@
     "moduleResolution": "bundler",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "types": ["@umbraco-cms/backoffice/extension-types"],
+    "paths": { "@ucommons/core": ["./types/ucommons-core/index.d.ts"] },
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

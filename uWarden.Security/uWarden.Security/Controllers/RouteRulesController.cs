@@ -2,12 +2,16 @@
 using Microsoft.AspNetCore.Mvc;
 using Umbraco.Cms.Core.Security;
 using Umbraco.Cms.Web.Common.Routing;
+using uCommons.Core.Authorization;
+using uCommons.Core.Controllers;
+using uWarden.Security.Authorization;
 using uWarden.Security.Routing;
 
 namespace uWarden.Security.Controllers
 {
+    [ExtensionSection(SecuritySection.Alias)]
     [BackOfficeRoute("uwarden-security/api/v1/route-rules")]
-    public class RouteRulesController : SecurityControllerBase
+    public class RouteRulesController : ExtensionControllerBase
     {
         private const int MaxPageSize = 500;
 

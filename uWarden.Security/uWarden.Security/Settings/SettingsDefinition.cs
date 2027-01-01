@@ -1,9 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
+using uCommons.Core.Rules;
 using uWarden.Security.Configuration;
 using uWarden.Security.Headers;
-using uWarden.Security.Rules;
 
 namespace uWarden.Security.Settings
 {

@@ -1,15 +1,13 @@
+using uCommons.Core.Controllers;
+
 namespace uWarden.Security.Controllers
 {
-    public abstract class RuleApiModel
+    public abstract class SecurityRuleApiModel : RuleApiModel
     {
-        public Guid Id { get; set; }
-
         public bool Enabled { get; set; }
-
-        public int Version { get; set; }
     }
 
-    public class HeaderRuleApiModel : RuleApiModel
+    public class HeaderRuleApiModel : SecurityRuleApiModel
     {
         public int SortOrder { get; set; }
 
@@ -24,7 +22,7 @@ namespace uWarden.Security.Controllers
         public string? ContentTypePattern { get; set; }
     }
 
-    public class CacheRuleApiModel : RuleApiModel
+    public class CacheRuleApiModel : SecurityRuleApiModel
     {
         public int SortOrder { get; set; }
 
@@ -41,7 +39,7 @@ namespace uWarden.Security.Controllers
         public bool Immutable { get; set; }
     }
 
-    public class CorsPolicyApiModel : RuleApiModel
+    public class CorsPolicyApiModel : SecurityRuleApiModel
     {
         public string? Name { get; set; }
 
@@ -60,7 +58,7 @@ namespace uWarden.Security.Controllers
         public int? MaxAgeSeconds { get; set; }
     }
 
-    public class CookieRuleApiModel : RuleApiModel
+    public class CookieRuleApiModel : SecurityRuleApiModel
     {
         public int SortOrder { get; set; }
 

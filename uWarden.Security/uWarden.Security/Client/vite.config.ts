@@ -34,6 +34,6 @@ export default defineConfig({
     outDir,
     emptyOutDir: true,
     sourcemap: true,
-    rollupOptions: { external: [/^@umbraco/] },
+    rollupOptions: { external: [/^@umbraco/, /^@ucommons/] },
   },
 });

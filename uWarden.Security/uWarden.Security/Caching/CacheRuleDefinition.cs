@@ -1,17 +1,20 @@
+using uCommons.Core.Extensions;
+using uCommons.Core.Rules;
 using uWarden.Security.Headers;
 using uWarden.Security.Models;
 using uWarden.Security.Rules;
 
 namespace uWarden.Security.Caching
 {
-    internal sealed class CacheRuleDefinition : IRuleDefinition<CacheRuleModel>
+    internal sealed class CacheRuleDefinition(SecurityExtension extension) : IRuleDefinition<CacheRuleModel>
     {
+        public ExtensionDefinition Extension => extension;
+
         public string ModuleAlias => "Cache";
 
         public string TableName => CacheRuleModel.TABLENAME;
 
-        public IEnumerable<CacheRuleModel> Sort(IEnumerable<CacheRuleModel> rules)
-            => rules.OrderBy(x => x.SortOrder).ThenBy(x => x.Id);
+        public IEnumerable<CacheRuleModel> Sort(IEnumerable<CacheRuleModel> rules) => RuleOrder.Sort(rules);
 
         public void Normalize(CacheRuleModel rule)
         {

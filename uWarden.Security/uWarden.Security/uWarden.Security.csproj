@@ -9,7 +9,7 @@
 
 	<PropertyGroup>
 		<PackageId>uWarden.Security</PackageId>
-		<Version>19.0.0</Version>
+		<Version>19.1.0</Version>
 		<Authors>Steven Moya</Authors>
 		<Product>uWarden.Security</Product>
 		<Title>uWarden.Security</Title>
@@ -29,6 +29,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<PackageReference Include="uCommons.Core" Version="[19.0.0,20.0.0)" GeneratePathProperty="true" />
 		<PackageReference Include="Umbraco.Cms.Web.Website" Version="[19.0.0,20.0.0)" />
 		<PackageReference Include="Umbraco.Cms.Web.Common" Version="[19.0.0,20.0.0)" />
 	</ItemGroup>
@@ -53,7 +54,16 @@
 		<Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="Client" />
 	</Target>
 
-	<Target Name="BuildClient" DependsOnTargets="RestoreClient" Inputs="@(ClientInput)" Outputs="$(ClientOutput)umbraco-package.json">
+	<ItemGroup>
+		<CommonsTypes Include="$(PkguCommons_Core)/types/**/*.d.ts" />
+	</ItemGroup>
+
+	<Target Name="CopyCommonsTypes">
+		<RemoveDir Directories="Client/types" />
+		<Copy SourceFiles="@(CommonsTypes)" DestinationFolder="Client/types/ucommons-core/%(RecursiveDir)" />
+	</Target>
+
+	<Target Name="BuildClient" DependsOnTargets="RestoreClient;CopyCommonsTypes" Inputs="@(ClientInput)" Outputs="$(ClientOutput)umbraco-package.json">
 		<Exec Command="npm run build" WorkingDirectory="Client" />
 	</Target>
 

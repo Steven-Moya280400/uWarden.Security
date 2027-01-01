@@ -1,10 +1,9 @@
 ﻿using NPoco;
 using Umbraco.Cms.Infrastructure.Scoping;
-using uWarden.Security.Auditing;
-using uWarden.Security.Configuration;
-using uWarden.Security.Migrations;
+using uCommons.Core.Auditing;
+using uCommons.Core.Caching;
+using uCommons.Core.Rules;
 using uWarden.Security.Models;
-using uWarden.Security.Rules;
 
 namespace uWarden.Security.Routing
 {
@@ -14,16 +13,19 @@ namespace uWarden.Security.Routing
         private const string SelectAll = $"SELECT * FROM {RouteRuleModel.TABLENAME}";
 
         private readonly IScopeProvider _scopeProvider;
-        private readonly ISecurityConfigurationRefresher _refresher;
+        private readonly IExtensionRefresher _refresher;
+        private readonly SecurityExtension _extension;
         private readonly TimeProvider _timeProvider;
 
         public RouteRuleService(
             IScopeProvider scopeProvider,
-            ISecurityConfigurationRefresher refresher,
+            IExtensionRefresher refresher,
+            SecurityExtension extension,
             TimeProvider timeProvider)
         {
             _scopeProvider = scopeProvider;
             _refresher = refresher;
+            _extension = extension;
             _timeProvider = timeProvider;
         }
 
@@ -57,7 +59,7 @@ namespace uWarden.Security.Routing
         {
             using (var scope = _scopeProvider.CreateScope())
             {
-                scope.EagerWriteLock(AddLockMigration.LockId);
+                scope.EagerWriteLock(_extension.LockId);
                 var stored = await scope.Database.FetchAsync<RouteRuleModel>(SelectAll);
 
                 rule.Id = Guid.NewGuid();
@@ -74,11 +76,11 @@ namespace uWarden.Security.Routing
                     return new RouteRuleResult(status);
 
                 await scope.Database.InsertAsync(rule);
-                await AuditLog.AddAsync(scope.Database, ModuleAlias, rule.Id, null, rule, userKey, rule.UpdatedUtc);
+                await AuditLog.AddAsync(scope.Database, _extension, ModuleAlias, rule.Id, null, rule, userKey, rule.UpdatedUtc);
                 scope.Complete();
             }
 
-            _refresher.RefreshAllServers();
+            _refresher.RefreshAllServers(_extension);
             return new RouteRuleResult(RouteRuleOperationStatus.Success, rule);
         }
 
@@ -86,7 +88,7 @@ namespace uWarden.Security.Routing
         {
             using (var scope = _scopeProvider.CreateScope())
             {
-                scope.EagerWriteLock(AddLockMigration.LockId);
+                scope.EagerWriteLock(_extension.LockId);
                 var stored = await scope.Database.FetchAsync<RouteRuleModel>(SelectAll);
 
                 if (stored.FirstOrDefault(x => x.Id == rule.Id) is not { } previous)
@@ -111,11 +113,11 @@ namespace uWarden.Security.Routing
                     return new RouteRuleResult(RouteRuleOperationStatus.Conflict);
 
                 rule.Version++;
-                await AuditLog.AddAsync(scope.Database, ModuleAlias, rule.Id, previous, rule, userKey, rule.UpdatedUtc);
+                await AuditLog.AddAsync(scope.Database, _extension, ModuleAlias, rule.Id, previous, rule, userKey, rule.UpdatedUtc);
                 scope.Complete();
             }
 
-            _refresher.RefreshAllServers();
+            _refresher.RefreshAllServers(_extension);
             return new RouteRuleResult(RouteRuleOperationStatus.Success, rule);
         }
 
@@ -123,16 +125,16 @@ namespace uWarden.Security.Routing
         {
             using (var scope = _scopeProvider.CreateScope())
             {
-                scope.EagerWriteLock(AddLockMigration.LockId);
+                scope.EagerWriteLock(_extension.LockId);
                 if (await scope.Database.SingleOrDefaultByIdAsync<RouteRuleModel>(id) is not { } previous)
                     return RouteRuleOperationStatus.NotFound;
 
                 await scope.Database.ExecuteAsync(new Sql($"DELETE FROM {RouteRuleModel.TABLENAME} WHERE Id = @0", id));
-                await AuditLog.AddAsync(scope.Database, ModuleAlias, id, previous, null, userKey, _timeProvider.GetUtcNow().UtcDateTime);
+                await AuditLog.AddAsync(scope.Database, _extension, ModuleAlias, id, previous, null, userKey, _timeProvider.GetUtcNow().UtcDateTime);
                 scope.Complete();
             }
 
-            _refresher.RefreshAllServers();
+            _refresher.RefreshAllServers(_extension);
             return RouteRuleOperationStatus.Success;
         }
 

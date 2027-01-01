@@ -1,6 +1,6 @@
 ﻿using NPoco;
 using Umbraco.Cms.Infrastructure.Persistence.DatabaseAnnotations;
-using uWarden.Security.Models.Entities;
+using uCommons.Core.Entities;
 
 namespace uWarden.Security.Models
 {
@@ -14,7 +14,7 @@ namespace uWarden.Security.Models
     [TableName(TABLENAME)]
     [PrimaryKey("Id", AutoIncrement = false)]
     [ExplicitColumns]
-    public class HeaderRuleModel : SecurityUpdatedEntity, IVersionedEntity, ISortedEntity
+    public class HeaderRuleModel : UpdatedEntity, IVersionedEntity, ISortedEntity
     {
         public const string TABLENAME = "uWardenSecurityHeaderRule";
 

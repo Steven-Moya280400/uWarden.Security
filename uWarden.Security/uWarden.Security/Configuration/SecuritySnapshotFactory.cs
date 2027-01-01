@@ -2,12 +2,13 @@
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
+using uCommons.Core.Entities;
+using uCommons.Core.Rules;
 using uWarden.Security.Caching;
 using uWarden.Security.Cookies;
 using uWarden.Security.Cors;
 using uWarden.Security.Headers;
 using uWarden.Security.Models;
-using uWarden.Security.Models.Entities;
 using uWarden.Security.Routing;
 using uWarden.Security.Rules;
 
@@ -23,11 +24,6 @@ namespace uWarden.Security.Configuration
             nameof(SecurityMiddlewareOptions.SafeMode),
             nameof(SecurityMiddlewareOptions.CspIncludesBackOffice),
         ];
-
-        private static readonly HeaderRuleDefinition HeaderDefinition = new();
-        private static readonly CacheRuleDefinition CacheDefinition = new();
-        private static readonly CorsPolicyDefinition CorsDefinition = new();
-        private static readonly CookieRuleDefinition CookieDefinition = new();
 
         private readonly ILogger<SecuritySnapshotFactory> _logger;
 
@@ -49,11 +45,11 @@ namespace uWarden.Security.Configuration
                 Headers = BuildHeaders(options, stored.HeaderRules),
                 RouteRules = BuildRouteRules(stored.RouteRules),
                 CacheRules = Compile<CacheRuleModel, CacheRule>(
-                    CacheDefinition.Sort(stored.CacheRules.Where(x => x.Enabled)), CacheRule.TryCreate),
+                    RuleOrder.Sort(stored.CacheRules.Where(x => x.Enabled)), CacheRule.TryCreate),
                 CorsRules = Compile<CorsPolicyModel, CorsRule>(
-                    CorsDefinition.Sort(stored.CorsPolicies.Where(x => x.Enabled)), CorsRule.TryCreate),
+                    CorsPolicyDefinition.MostSpecificFirst(stored.CorsPolicies.Where(x => x.Enabled)), CorsRule.TryCreate),
                 CookieRules = Compile<CookieRuleModel, CookieRule>(
-                    CookieDefinition.Sort(stored.CookieRules.Where(x => x.Enabled)), CookieRule.TryCreate),
+                    RuleOrder.Sort(stored.CookieRules.Where(x => x.Enabled)), CookieRule.TryCreate),
             };
         }
 
@@ -161,7 +157,7 @@ namespace uWarden.Security.Configuration
             foreach (var (name, value) in options.CustomHeaders)
                 Add(new HeaderOperation(HeaderMode.Set, name, value));
 
-            foreach (var rule in HeaderDefinition.Sort(rules.Where(x => x.Enabled)))
+            foreach (var rule in RuleOrder.Sort(rules.Where(x => x.Enabled)))
             {
                 if (!Enum.TryParse<HeaderMode>(rule.Mode, ignoreCase: true, out var mode) || !Enum.IsDefined(mode))
                 {
@@ -201,7 +197,7 @@ namespace uWarden.Security.Configuration
         private delegate RuleError? RuleCompiler<TModel, TRule>(TModel model, out TRule? rule);
 
         private List<TRule> Compile<TModel, TRule>(IEnumerable<TModel> models, RuleCompiler<TModel, TRule> tryCreate)
-            where TModel : SecurityEntity
+            where TModel : Entity
             where TRule : class
         {
             var rules = new List<TRule>();
@@ -221,7 +217,7 @@ namespace uWarden.Security.Configuration
         {
             var active = new List<RouteRule>();
 
-            foreach (var rule in RouteRuleOrder.Sort(rules.Where(x => x.Enabled)))
+            foreach (var rule in RuleOrder.Sort(rules.Where(x => x.Enabled)))
             {
                 var status = RouteRule.TryCreate(rule, out var routeRule);
 
